@@ -1,4 +1,4 @@
-param([string]$SkillAudit = '')
+param([string]$SkillAudit = (Join-Path $PSScriptRoot '.codex/skills/minitool-zip-builder/scripts/audit_artifact.mjs'))
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 New-Item -ItemType Directory -Force artifacts | Out-Null

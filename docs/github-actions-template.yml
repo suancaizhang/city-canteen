@@ -14,4 +14,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: node .codex/skills/minitool-zip-builder/scripts/audit_artifact.mjs minitool-dist
       - run: python3 tests/verify-release.py --pack
+      - run: node .codex/skills/minitool-zip-builder/scripts/audit_artifact.mjs "artifacts/城市小食堂-十城中英双语-小红书小工具.zip"

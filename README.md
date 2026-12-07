@@ -41,3 +41,9 @@ main 为主分支。修改前 git pull --ff-only；建议用 git switch -c feat/
 第三方许可证由构建写入 licenses.json。地图来源及生成插画说明见 paper-map 中的清单。BGM 使用本地合成，不需要在线音频服务。
 
 本地测试不等于小红书容器验收；每次待发布 ZIP 仍需创服平台模拟器、Android 和 iOS 真机验证。仓库更新不会自动上传或送审小工具。
+
+## 其他 Agent 开发入口
+
+请先阅读 [AGENTS.md](AGENTS.md)，再读仓库内 [.codex/skills/minitool-zip-builder/SKILL.md](.codex/skills/minitool-zip-builder/SKILL.md)。每次开发须核对在线规范并执行验证，不能把历史 PASS 当成当前提交的验收。
+本次校验及待验证项见 [规范核验记录](docs/minitool-compliance-2026-12-07.md)。Windows 可用 `./package-minitool.ps1` 执行打包和 Skill 审计。
+GitHub Actions 尚未启用；模板保存在 docs/github-actions-template.yml，当前凭据缺少 workflow 权限。
