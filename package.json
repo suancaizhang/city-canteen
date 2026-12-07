@@ -1,0 +1,24 @@
+{
+  "name": "chengdu-canteen-3d",
+  "version": "3.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-minitool.mjs && node build-seven-preview.mjs",
+    "test": "node build-minitool.mjs && node tests/map-rewards.mjs && node tests/i18n-preferences.mjs && node tests/minitool-static.mjs",
+    "build:minitool": "node build-minitool.mjs",
+    "audit:minitool": "node tests/minitool-static.mjs",
+    "test:mobile": "node tests/seven-cities.cjs",
+    "test:maps": "node tests/city-maps.cjs",
+    "test:i18n": "node build-minitool.mjs && node tests/i18n-preferences.mjs",
+    "test:i18n-flow": "node tests/i18n-flow.cjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "esbuild": "0.28.2",
+    "three-compat": "npm:three@0.160.1"
+  }
+}

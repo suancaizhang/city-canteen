@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>城市小食堂 · 今天从哪儿开灶</title><link rel="stylesheet" href="./style.css"></head>
+<body data-screen="home">
+<section id="lobby" class="lobby" aria-labelledby="lobby-title">
+<div class="lobby-masthead"><button id="lobby-music" type="button" aria-label="开启音乐" aria-pressed="false">♫</button><div class="locale-toolbar"><p class="locale-status" data-locale-status role="status" aria-live="polite"></p><div class="locale-controls" role="group" aria-label="选择语言"><button type="button" data-set-locale="zh-CN" lang="zh-CN" aria-pressed="true">中文</button><button type="button" data-set-locale="en" lang="en" aria-pressed="false">English</button></div></div>
+  <div class="lobby-brand"><span class="lobby-sign" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 16 5l12 8M7 13h18M9 17h14c-.5 4-3.1 6.5-7 6.5S9.5 21 9 17ZM13 26h6M18 15l6-6m-3 6 5-4"/></svg></span>城市小食堂</div>
+  <button type="button" id="collection-open" class="lobby-collection" aria-haspopup="dialog" aria-controls="collection-sheet" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2Zm6-2v14m6-12v14"/></svg><span>地图收藏</span><strong id="lobby-progress">0 <small>/ 10</small></strong></button>
+</div>
+
+<div class="lobby-hero">
+  <div class="hero-art" aria-hidden="true"></div>
+  <span class="hero-airship" aria-hidden="true"></span>
+  <div class="hero-copy"><h1 id="lobby-title" tabindex="-1">今天，<br>去哪儿吃？</h1><p>亲手做一道城市招牌菜。</p></div>
+</div>
+<button type="button" aria-label="继续刚才这一单" id="lobby-resume" class="lobby-resume" hidden>继续刚才这一单 <span>→</span></button>
+<div class="lobby-menu-heading"><h2>城市菜单</h2><p id="lobby-status" class="lobby-status" role="status">正在准备菜单，请稍候…</p></div>
+<div class="lobby-grid">
+  <article class="lobby-card city-beijing">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>炸酱面</h3><p class="city-name">北京 <small lang="en">BEIJING</small></p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="beijing" aria-label="进入北京 · 炸酱面" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="beijing" aria-label="重看北京城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-shanghai">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>生煎包</h3><p class="city-name">上海 <small lang="en">SHANGHAI</small></p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="shanghai" aria-label="进入上海 · 生煎包" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="shanghai" aria-label="重看上海城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-guangzhou">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>肠粉</h3><p class="city-name">广州 <small lang="en">GUANGZHOU</small></p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="guangzhou" aria-label="进入广州 · 肠粉" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="guangzhou" aria-label="重看广州城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-chengdu">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>担担面</h3><p class="city-name">成都 <small lang="en">CHENGDU</small></p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="chengdu" aria-label="进入成都 · 担担面" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="chengdu" aria-label="重看成都城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-chongqing">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>重庆小面</h3><p class="city-name">重庆 <small lang="en">CHONGQING</small></p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="chongqing" aria-label="进入重庆 · 重庆小面" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="chongqing" aria-label="重看重庆城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-xian">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>肉夹馍</h3><p class="city-name">西安 <small lang="en">XI’AN</small></p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="xian" aria-label="进入西安 · 肉夹馍" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="xian" aria-label="重看西安城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-wuhan">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>热干面</h3><p class="city-name">武汉 <small lang="en">WUHAN</small></p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="wuhan" aria-label="进入武汉 · 热干面" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="wuhan" aria-label="重看武汉城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-changsha">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>臭豆腐</h3><p class="city-name">长沙</p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="changsha" aria-label="进入长沙 · 臭豆腐" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="changsha" aria-label="重看长沙城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-zhangjiajie">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>土家三下锅</h3><p class="city-name">张家界</p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="zhangjiajie" aria-label="进入张家界 · 土家三下锅" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="zhangjiajie" aria-label="重看张家界城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+  <article class="lobby-card city-hangzhou">
+    <div class="city-art" aria-hidden="true"><i></i></div>
+    <div class="menu-entry"><h3>东坡肉</h3><p class="city-name">杭州</p>
+      <div class="menu-bottom"><span class="menu-tag">城市招牌</span><button type="button" class="city-enter" data-city="hangzhou" aria-label="进入杭州 · 东坡肉" disabled><span class="city-enter-label">开灶</span><span class="menu-arrow" aria-hidden="true">→</span></button></div>
+    </div>
+    <button type="button" class="city-replay" data-replay="hangzhou" aria-label="重看杭州城市地图动画" hidden><span>重看地图</span></button>
+  </article>
+</div>
+<div class="lobby-rule"><strong>怎样收藏地图？</strong><p>任意一单在时限内达到 80 分，且配料全对，即可解锁这座城市的地图动画。</p></div>
+</section>
+<header class="kitchen-bar">
+ <a class="brand" href="#" id="home"><span class="seal" aria-hidden="true">食</span><span>城市小食堂<small>一城一味 · 成都篇</small></span></a>
+ <div class="view-tools" role="group" aria-label="灶台显示设置">
+  <button id="view" type="button" data-control-icon="angle" title="切换三维视角">换角度</button>
+  <button id="motion" type="button" data-control-icon="motion" aria-pressed="true">动效<span class="tool-value">开</span></button>
+  <button id="quality" type="button" data-control-icon="quality">画质<span class="tool-value">标准</span></button>
+ </div>
+ <div class="header-right" role="group" aria-label="厨房操作">
+  <button id="music" type="button" data-control-icon="sound" aria-label="开启音乐" title="开启音乐" aria-pressed="false"><span class="tool-caption">音乐</span></button>
+  <button id="home-nav" type="button" data-control-icon="home" aria-label="首页" title="首页"><span class="tool-caption">首页</span></button>
+  <button id="pause" type="button" data-control-icon="pause">暂停</button>
+ </div>
+</header>
+
+<main>
+<section class="kitchen"><div class="scene-heading"><div><span class="eyebrow">CHENGDU / 巷口担担面</span><h1>玉林巷口，烟火正暖。</h1></div><span class="chapter">壹 · 成都</span></div>
+<p class="view-gesture-hint">单指做菜 · 双指拖动换角度</p><div id="viewport" aria-label="可操作的三维厨房" aria-busy="true"><div id="loading" role="status">等待启动成都灶台…<small>如果一直停在此处，脚本可能未执行。请用完整浏览器打开，文件预览可能仅展示静态内容。</small></div><div id="scene-tip">按住碗内拖动，刷开碗底酱</div></div>
+<div class="scene-footer"><span>手作一碗 · 热气腾腾</span><span>拖动食物操作 / 点「换个角度」查看立体场景</span></div></section>
+<aside><div class="ticket"><div class="ticket-head"><span>当前订单</span><b id="order-number">01 / 04</b></div><h2>担担面 <span>一碗</span></h2><p id="customer">早起的街坊 · 第一单慢慢来</p><div id="wants"></div><p class="avoid" id="avoid"></p><div class="ticket-foot"><span id="clock">练习单 · 不限时</span></div></div>
+<div class="instruction"><div class="step-heading"><span class="eyebrow" id="step-number">STEP 01 / 06</span><span id="step-dots"></span></div><h2 id="step-title">调好碗底</h2><p id="hint">先取一勺酱，再按住碗内来回刷开。</p><div id="stage-controls"></div><div class="progress"><i id="progress"></i></div><p id="feedback" role="status">准备好后就开工吧。</p><button class="primary" id="next" disabled>准备灶台中…</button></div>
+<div class="recipe-note"><span>巷口手记</span><p>碗底有味，面条有劲。<br>臊子要香，红油要亮。</p><b>慢慢做，巴适得很。</b></div></aside>
+</main><footer>中国胃 · 城市小食堂 <span>成都 3D 试玩版</span></footer>
+<div id="modal" class="modal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="locale-toolbar"><p class="locale-status" data-locale-status role="status" aria-live="polite"></p><div class="locale-controls" role="group" aria-label="选择语言"><button type="button" data-set-locale="zh-CN" lang="zh-CN" aria-pressed="true">中文</button><button type="button" data-set-locale="en" lang="en" aria-pressed="false">English</button></div></div><span class="eyebrow" id="modal-kicker">巷口回音</span><h2 id="modal-title"></h2><div id="modal-body"></div><div id="modal-actions"></div></section></div>
+<div id="collection-sheet" class="collection-sheet" hidden>
+  <section class="collection-panel" role="dialog" aria-modal="true" aria-labelledby="collection-title" aria-describedby="collection-summary" tabindex="-1">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="locale-toolbar"><p class="locale-status" data-locale-status role="status" aria-live="polite"></p><div class="locale-controls" role="group" aria-label="选择语言"><button type="button" data-set-locale="zh-CN" lang="zh-CN" aria-pressed="true">中文</button><button type="button" data-set-locale="en" lang="en" aria-pressed="false">English</button></div></div><div class="collection-heading"><h2 id="collection-title">我的地图收藏</h2><button type="button" id="collection-close" aria-label="关闭地图收藏">×</button></div>
+    <p id="collection-summary"></p><div id="collection-list" class="collection-list"></div>
+  </section>
+</div>
+<noscript><div class="noscript">这间 3D 小食堂需要启用 JavaScript 才能开灶。<br><span lang="en">Enable JavaScript to open this 3D kitchen.</span></div></noscript>
+<script src="./i18n.js"></script><script src="./startup.js"></script><script src="./main.js"></script></body></html>

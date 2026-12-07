@@ -1,0 +1,205 @@
+{
+  "created": "2026-12-04",
+  "coordinateSystem": "WGS84 / EPSG:3857",
+  "note": "Approximate sightseeing anchors for an illustrated journey, not navigation. Landmark artwork is AI-generated. Base map copyright is preserved in licenses.json.",
+  "cities": [
+    {
+      "id": "changsha",
+      "bbox": [
+        12556955.808607865,
+        3261076.3944284683,
+        12592955.808607865,
+        3285076.3944284683
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=12556955.808607865%2C3261076.3944284683%2C12592955.808607865%2C3285076.3944284683&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "stops": [
+        {
+          "cn": "橘子洲 · 青年毛泽东雕塑",
+          "en": "Orange Isle · Young Mao Sculpture",
+          "lon": 112.957,
+          "lat": 28.163,
+          "asset": 0,
+          "w": 1.2,
+          "h": 1.1
+        },
+        {
+          "cn": "岳麓书院",
+          "en": "Yuelu Academy",
+          "lon": 112.9385,
+          "lat": 28.1816,
+          "asset": 1,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "天心阁",
+          "en": "Tianxin Pavilion",
+          "lon": 112.977,
+          "lat": 28.186,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "杜甫江阁",
+          "en": "Du Fu Riverside Pavilion",
+          "lon": 112.967,
+          "lat": 28.184,
+          "asset": 3,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "湖南博物院",
+          "en": "Hunan Museum",
+          "lon": 112.987,
+          "lat": 28.219,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "火宫殿",
+          "en": "Huogongdian",
+          "lon": 112.969,
+          "lat": 28.193,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ]
+    },
+    {
+      "id": "zhangjiajie",
+      "bbox": [
+        12257417.214716014,
+        3374497.865971368,
+        12347307.196339656,
+        3434424.520387128
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=12257417.214716014%2C3374497.865971368%2C12347307.196339656%2C3434424.520387128&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "stops": [
+        {
+          "cn": "天门山 · 天门洞",
+          "en": "Tianmen Mountain · Heaven’s Gate",
+          "lon": 110.478,
+          "lat": 29.052,
+          "asset": 0,
+          "w": 1.15,
+          "h": 1.5
+        },
+        {
+          "cn": "袁家界",
+          "en": "Yuanjiajie",
+          "lon": 110.447,
+          "lat": 29.319,
+          "asset": 1,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "天子山 · 御笔峰",
+          "en": "Tianzi Mountain · Imperial Brush Peaks",
+          "lon": 110.43,
+          "lat": 29.4,
+          "asset": 2,
+          "w": 1.1,
+          "h": 1.5
+        },
+        {
+          "cn": "金鞭溪",
+          "en": "Golden Whip Stream",
+          "lon": 110.419,
+          "lat": 29.316,
+          "asset": 3,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "宝峰湖",
+          "en": "Baofeng Lake",
+          "lon": 110.545,
+          "lat": 29.323,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "黄龙洞",
+          "en": "Huanglong Cave",
+          "lon": 110.609,
+          "lat": 29.389,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ]
+    },
+    {
+      "id": "hangzhou",
+      "bbox": [
+        13353363.275615644,
+        3521922.653600428,
+        13389363.275615644,
+        3545922.653600428
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=13353363.275615644%2C3521922.653600428%2C13389363.275615644%2C3545922.653600428&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "stops": [
+        {
+          "cn": "西湖 · 三潭印月",
+          "en": "West Lake · Three Pools Mirroring the Moon",
+          "lon": 120.135,
+          "lat": 30.232,
+          "asset": 0,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "雷峰塔",
+          "en": "Leifeng Pagoda",
+          "lon": 120.149,
+          "lat": 30.231,
+          "asset": 1,
+          "w": 0.9,
+          "h": 1.4
+        },
+        {
+          "cn": "灵隐寺",
+          "en": "Lingyin Temple",
+          "lon": 120.1,
+          "lat": 30.24,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "河坊街",
+          "en": "Hefang Street",
+          "lon": 120.173,
+          "lat": 30.245,
+          "asset": 3,
+          "w": 1.4,
+          "h": 1.1
+        },
+        {
+          "cn": "六和塔",
+          "en": "Liuhe Pagoda",
+          "lon": 120.131,
+          "lat": 30.197,
+          "asset": 4,
+          "w": 0.85,
+          "h": 1.5
+        },
+        {
+          "cn": "西溪湿地",
+          "en": "Xixi Wetland",
+          "lon": 120.061,
+          "lat": 30.275,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ]
+    }
+  ]
+}

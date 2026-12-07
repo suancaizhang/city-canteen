@@ -1,0 +1,218 @@
+{
+  "city.title": [
+    "{city}小食堂 · {dish}",
+    "{city} Canteen · {dish}"
+  ],
+  "city.chapter": [
+    "一城一味 · {city}篇",
+    "A taste of {city}"
+  ],
+  "city.preview": [
+    "{city} 3D 试玩版",
+    "{city} · 3D preview"
+  ],
+  "city.enter": [
+    "进入{city} · {dish}",
+    "Cook {dish} · {city}"
+  ],
+  "city.replay": [
+    "重看{city}城市地图动画",
+    "Replay the {city} map"
+  ],
+  "order.practice": [
+    " · 首次练习",
+    " · Practice"
+  ],
+  "order.avoid": [
+    "不要：{items}",
+    "Leave out: {items}"
+  ],
+  "order.take": [
+    "{ingredient} · 取一份",
+    "{ingredient} · Add one"
+  ],
+  "order.portions": [
+    "{ingredient} {count}份",
+    "{ingredient} × {count}"
+  ],
+  "order.serve": [
+    "把{dish}拖到出餐区",
+    "Drag {dish} to the serving tray"
+  ],
+  "progress.spread": [
+    "已铺开 {value}% · 38% 可继续",
+    "Spread {value}% · Continue at 38%"
+  ],
+  "progress.spreadFull": [
+    "已刷开 {value}% · 38% 可继续，刷匀更高分",
+    "Spread {value}% · Continue at 38%; spread evenly for a better score"
+  ],
+  "progress.touchup": [
+    "已铺开 {value}% · 小圈里还能补刷",
+    "Spread {value}% · Touch up inside the small circle"
+  ],
+  "progress.fill": [
+    "已舀 {value} / 3 勺",
+    "Added {value} / 3 scoops"
+  ],
+  "progress.mix": [
+    "已拌 {value} / 2 圈",
+    "Mixed {value} / 2 circles"
+  ],
+  "progress.cut": [
+    "已切 {value} / 6 刀 · 在中央菜板竖划",
+    "Cuts {value} / 6 · Swipe vertically on the board"
+  ],
+  "progress.chop": [
+    "已剁 {value} / 6 刀",
+    "Chopped {value} / 6 times"
+  ],
+  "progress.fold": [
+    "已捏 {value} / 6 褶",
+    "Pleats {value} / 6"
+  ],
+  "progress.heat": [
+    "火候 {value} 分",
+    "Heat score: {value}"
+  ],
+  "progress.noodleHeat": [
+    "面已捞出 · 火候 {value} 分",
+    "Noodles lifted · Heat score: {value}"
+  ],
+  "progress.breadHeat": [
+    "馍已起锅 · 火候 {value} 分",
+    "Flatbread lifted · Heat score: {value}"
+  ],
+  "progress.ingredient": [
+    "已抓起{ingredient}，在食物上拖动撒开",
+    "Picked up {ingredient}. Drag over the food to sprinkle."
+  ],
+  "map.view": [
+    "查看{city}城市地图动画",
+    "View the {city} map"
+  ],
+  "map.loading": [
+    "正在准备{city}立体地图…",
+    "Preparing the {city} map…"
+  ],
+  "map.unfold": [
+    "正在展开{city}地图…",
+    "Unfolding {city}…"
+  ],
+  "map.collected": [
+    "✦ {city}城市地图动画已解锁",
+    "{city} map unlocked"
+  ],
+  "map.summary": [
+    "已收藏 {count} / {total} 座城市，重温你的烟火旅程。",
+    "Collected {count} / {total} city maps. Revisit your food journey."
+  ],
+  "map.viewLabel": [
+    "查看{city}地图",
+    "View {city} map"
+  ],
+  "map.time": [
+    "{seconds} 秒，共 55 秒",
+    "{seconds} seconds of 55 seconds"
+  ],
+  "home.resume": [
+    "继续刚才这一单 · {city}",
+    "Continue cooking · {city}"
+  ],
+  "load.kitchen": [
+    "正在准备{city}灶台…",
+    "Preparing the {city} kitchen…"
+  ],
+  "load.build": [
+    "正在搭建{city}灶台…",
+    "Building the {city} kitchen…"
+  ],
+  "clock.remaining": [
+    "还剩 {seconds} 秒",
+    "{seconds}s left"
+  ],
+  "result.details": [
+    "手艺 {craft} 分 · 用时 {elapsed} 秒",
+    "Craft: {craft} · Time: {elapsed}s"
+  ],
+  "result.coins": [
+    "收入 {payment} − 配料 {cost} = {earned} 枚小食币",
+    "Earned {payment} − ingredients {cost} = {earned} food coins"
+  ],
+  "result.close": [
+    "四位街坊都招呼过了。<br>本轮已记录收益 {coins} 枚小食币。",
+    "All four customers served.<br>You earned {coins} food coins this round."
+  ],
+  "result.again": [
+    "再开一轮{city}小食堂",
+    "Cook another round in {city}"
+  ],
+  "result.mismatch": [
+    "{ingredient}（要{wanted}份，放{actual}份）",
+    "{ingredient}: wanted {wanted}, added {actual}"
+  ],
+  "error.startup": [
+    "启动错误：{message}",
+    "Startup error: {message}"
+  ],
+  "pref.saved": [
+    "语言偏好已保存",
+    "Language preference saved"
+  ],
+  "pref.saving": [
+    "正在保存语言偏好…",
+    "Saving language preference…"
+  ],
+  "pref.session": [
+    "语言偏好仅在本次打开中生效",
+    "Language choice applies to this session"
+  ],
+  "pref.readError": [
+    "语言偏好读取失败，可手动选择",
+    "Could not read language preference. You can choose manually."
+  ],
+  "locale.choose": [
+    "选择语言",
+    "Choose language"
+  ],
+  "feedback.late": [
+    "来不及了，下次再来！",
+    "I have to go. I will try your food next time!"
+  ],
+  "feedback.wrong": [
+    "配料和订单不一样，请再看一下小票。",
+    "These toppings are different from my order. Please check the ticket."
+  ],
+  "feedback.great": [
+    "真好吃，{city}的好味道！",
+    "Delicious! That is a wonderful taste of {city}."
+  ],
+  "feedback.okay": [
+    "谢谢，下次再练练手艺会更好。",
+    "Thanks! A little more practice will make it even better."
+  ],
+  "map.timeOne": [
+    "{seconds} 秒，共 55 秒",
+    "{seconds} second of 55 seconds"
+  ],
+  "pref.short.saved": [
+    "已保存",
+    "Saved"
+  ],
+  "pref.short.saving": [
+    "保存中",
+    "Saving"
+  ],
+  "pref.short.session": [
+    "仅本次生效",
+    "This session"
+  ],
+  "pref.short.readError": [
+    "未能恢复",
+    "Not restored"
+  ],
+  "progress.pierce": [
+    "已戳孔 {value} / 6 处",
+    "Pierced {value} / 6 spots"
+  ]
+}

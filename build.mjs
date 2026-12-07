@@ -1,0 +1,20 @@
+import {build} from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+fs.mkdirSync('dist',{recursive:true});fs.mkdirSync('artifacts',{recursive:true});
+await build({entryPoints:['src/main.js'],bundle:true,minify:true,format:'iife',target:['chrome61'],define:{__BROWSER_PREVIEW__:String(process.env.CANTEEN_TARGET!=='minitool')},outfile:'dist/main.js',legalComments:'eof'});
+const film='paper-map/output/XIAN-mobile.mp4';
+if(fs.existsSync(film)){for(const folder of ['dist/media','artifacts/media']){fs.mkdirSync(folder,{recursive:true});fs.copyFileSync(film,path.join(folder,'xian-map.mp4'));}}
+let html=fs.readFileSync('src/index.html','utf8'),css=fs.readFileSync('src/style.css','utf8');
+fs.writeFileSync('dist/index.html',html);fs.writeFileSync('dist/style.css',css);
+fs.copyFileSync('src/startup.js','dist/startup.js');
+const notices={three:fs.readFileSync('node_modules/three/LICENSE','utf8'),gameplay:JSON.parse(fs.readFileSync('src/shared/licenses.json','utf8'))};
+fs.writeFileSync('dist/licenses.json',JSON.stringify(notices,null,2));
+html=html.replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>').replace('<script src="./main.js"></script>',()=>'<script>'+fs.readFileSync('dist/main.js','utf8').replace(/<\/script/gi,'<\\/script')+'</script>');
+html=html.replace('<script src="./startup.js"></script>',()=>'<script>'+fs.readFileSync('src/startup.js','utf8')+'</script>');
+html=html.replace('</body>',()=>'<script type="application/json" id="licenses">'+JSON.stringify(notices).replace(/</g,'\\u003c')+'</script></body>');
+fs.writeFileSync('artifacts/成都小食堂-3D试玩版.html',html);
+fs.writeFileSync('artifacts/成都小食堂-3D启动修复版.html',html);
+fs.writeFileSync('artifacts/成都小食堂-3D烟火成都版.html',html);
+fs.writeFileSync('artifacts/西安小食堂-3D肉夹馍.html',html.replace('<body>','<body data-start-city="xian">'));
+console.log('Built standalone HTML:',fs.statSync('artifacts/成都小食堂-3D试玩版.html').size,'bytes');

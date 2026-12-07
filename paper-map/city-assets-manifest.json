@@ -1,0 +1,445 @@
+{
+  "created": "2026-11-26",
+  "coordinateSystem": "WGS84 / EPSG:3857",
+  "note": "Illustrative sightseeing route; artwork is generated, not documentary photography.",
+  "cities": [
+    {
+      "id": "beijing",
+      "bbox": [
+        12932714.74978056,
+        4845368.663080482,
+        12968714.74978056,
+        4869368.663080482
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=12932714.74978056%2C4845368.663080482%2C12968714.74978056%2C4869368.663080482&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "atlas": "exec-40a633e3-29ee-433d-955e-d62177e7acd5.png",
+      "stops": [
+        {
+          "cn": "故宫 · 太和殿",
+          "en": "Forbidden City",
+          "lon": 116.3908,
+          "lat": 39.9163,
+          "asset": 0,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "天坛 · 祈年殿",
+          "en": "Temple of Heaven",
+          "lon": 116.4066,
+          "lat": 39.8822,
+          "asset": 1,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "南锣鼓巷 · 胡同",
+          "en": "Nanluoguxiang Hutongs",
+          "lon": 116.3965,
+          "lat": 39.9368,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "景山 · 万春亭",
+          "en": "Jingshan Park",
+          "lon": 116.39056,
+          "lat": 39.92361,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "北海 · 白塔",
+          "en": "Beihai White Pagoda",
+          "lon": 116.38306,
+          "lat": 39.92444,
+          "asset": 3,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "颐和园 · 万寿山",
+          "en": "Summer Palace",
+          "lon": 116.2689,
+          "lat": 39.9975,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ],
+      "displayBounds": [
+        12933709.484422682,
+        4845909.080280553,
+        12967608.695647644,
+        4868508.554430527
+      ]
+    },
+    {
+      "id": "shanghai",
+      "bbox": [
+        13504590.803858306,
+        3647499.4170651156,
+        13540590.803858306,
+        3671499.4170651156
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=13504590.803858306%2C3647499.4170651156%2C13540590.803858306%2C3671499.4170651156&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "atlas": "exec-67ae0aea-9af3-4bf9-b345-e193efd15a28.png",
+      "stops": [
+        {
+          "cn": "上海博物馆 · 人民广场",
+          "en": "Shanghai Museum",
+          "lon": 121.470556,
+          "lat": 31.230278,
+          "asset": 3,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "外滩 · 海关大楼",
+          "en": "The Bund · Customs House",
+          "lon": 121.4842,
+          "lat": 31.2381,
+          "asset": 0,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "东方明珠",
+          "en": "Oriental Pearl Tower",
+          "lon": 121.4947167,
+          "lat": 31.2416694,
+          "asset": 1,
+          "w": 0.85,
+          "h": 1.6
+        },
+        {
+          "cn": "豫园",
+          "en": "Yu Garden",
+          "lon": 121.4879,
+          "lat": 31.2272,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "新天地 · 石库门",
+          "en": "Xintiandi · Shikumen",
+          "lon": 121.4706,
+          "lat": 31.2185,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "龙华寺",
+          "en": "Longhua Temple",
+          "lon": 121.4513,
+          "lat": 31.1718,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ],
+      "displayBounds": [
+        13513106.117066475,
+        3653489.412114623,
+        13531520.752231663,
+        3665765.835558081
+      ]
+    },
+    {
+      "id": "guangzhou",
+      "bbox": [
+        12592155.031596698,
+        2637467.170044113,
+        12628155.031596698,
+        2661467.170044113
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=12592155.031596698%2C2637467.170044113%2C12628155.031596698%2C2661467.170044113&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "atlas": "exec-654b9a1d-7676-4bb1-9272-39ab7646c446.png",
+      "stops": [
+        {
+          "cn": "越秀山 · 镇海楼",
+          "en": "Yuexiu · Zhenhai Tower",
+          "lon": 113.2604639,
+          "lat": 23.1406583,
+          "asset": 0,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "陈家祠",
+          "en": "Chen Clan Ancestral Hall",
+          "lon": 113.2405,
+          "lat": 23.1297583,
+          "asset": 1,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "沙面",
+          "en": "Shamian Island",
+          "lon": 113.2389,
+          "lat": 23.109,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "广州塔",
+          "en": "Canton Tower",
+          "lon": 113.31889,
+          "lat": 23.10889,
+          "asset": 3,
+          "w": 0.85,
+          "h": 1.65
+        },
+        {
+          "cn": "广州大剧院",
+          "en": "Guangzhou Opera House",
+          "lon": 113.3174,
+          "lat": 23.1178,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "白云山 · 摩星岭",
+          "en": "Baiyun Mountain",
+          "lon": 113.2945,
+          "lat": 23.1819,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ],
+      "displayBounds": [
+        12601199.548512492,
+        2643645.5603880384,
+        12619098.269536916,
+        2655578.041070989
+      ]
+    },
+    {
+      "id": "chongqing",
+      "bbox": [
+        11839629.70785963,
+        3435897.2428378416,
+        11875629.70785963,
+        3459897.2428378416
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=11839629.70785963%2C3435897.2428378416%2C11875629.70785963%2C3459897.2428378416&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "atlas": "exec-d527bc8a-a634-4908-979b-bc64c86bf82c.png",
+      "stops": [
+        {
+          "cn": "解放碑",
+          "en": "Jiefangbei Monument",
+          "lon": 106.5771,
+          "lat": 29.5577,
+          "asset": 0,
+          "w": 0.8,
+          "h": 1.35
+        },
+        {
+          "cn": "长江索道 · 渝中站",
+          "en": "Yangtze River Cableway",
+          "lon": 106.5824,
+          "lat": 29.5567,
+          "asset": 3,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "朝天门 · 两江交汇",
+          "en": "Chaotianmen",
+          "lon": 106.5887,
+          "lat": 29.568,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "洪崖洞",
+          "en": "Hongyadong",
+          "lon": 106.5769,
+          "lat": 29.5623,
+          "asset": 1,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "李子坝 · 轨道穿楼",
+          "en": "Liziba Monorail",
+          "lon": 106.53528,
+          "lat": 29.55083,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "磁器口",
+          "en": "Ciqikou Ancient Town",
+          "lon": 106.4497,
+          "lat": 29.5812,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ],
+      "displayBounds": [
+        11847218.552483188,
+        3440923.3218926433,
+        11868107.654930545,
+        3454849.3901908817
+      ]
+    },
+    {
+      "id": "wuhan",
+      "bbox": [
+        12708550.691170145,
+        3563795.9865758484,
+        12744550.691170145,
+        3587795.9865758484
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=12708550.691170145%2C3563795.9865758484%2C12744550.691170145%2C3587795.9865758484&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "atlas": "exec-6189ad10-f379-4416-b62c-eba013480ec6.png",
+      "stops": [
+        {
+          "cn": "黄鹤楼",
+          "en": "Yellow Crane Tower",
+          "lon": 114.29694,
+          "lat": 30.54694,
+          "asset": 0,
+          "w": 0.95,
+          "h": 1.5
+        },
+        {
+          "cn": "武汉长江大桥",
+          "en": "Wuhan Yangtze River Bridge",
+          "lon": 114.285,
+          "lat": 30.5506,
+          "asset": 1,
+          "w": 1.65,
+          "h": 0.95
+        },
+        {
+          "cn": "晴川阁",
+          "en": "Qingchuan Pavilion",
+          "lon": 114.2815,
+          "lat": 30.5558,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "江汉路 · 江汉关",
+          "en": "Jianghan Road · Customs House",
+          "lon": 114.298,
+          "lat": 30.5765,
+          "asset": 3,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "湖北省博物馆",
+          "en": "Hubei Provincial Museum",
+          "lon": 114.35889,
+          "lat": 30.56389,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "东湖 · 听涛",
+          "en": "East Lake · Tingtao",
+          "lon": 114.3676,
+          "lat": 30.5715,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ],
+      "displayBounds": [
+        12720081.080663966,
+        3571647.069615534,
+        12733020.301676324,
+        3580273.216957105
+      ]
+    },
+    {
+      "id": "chengdu",
+      "bbox": [
+        11568689.19921788,
+        3579255.8550151866,
+        11604689.19921788,
+        3603255.8550151866
+      ],
+      "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=11568689.19921788%2C3579255.8550151866%2C11604689.19921788%2C3603255.8550151866&bboxSR=3857&imageSR=3857&size=1536%2C1024&format=jpg&dpi=96&f=json",
+      "atlas": "exec-dee0ceb9-d5ad-485d-b99f-2d02a3726c2c.png",
+      "stops": [
+        {
+          "cn": "天府广场",
+          "en": "Tianfu Square",
+          "lon": 104.06334,
+          "lat": 30.65997,
+          "asset": 0,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "宽窄巷子",
+          "en": "Kuanzhai Alley",
+          "lon": 104.0518,
+          "lat": 30.6635,
+          "asset": 1,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "杜甫草堂",
+          "en": "Du Fu Thatched Cottage",
+          "lon": 104.02611,
+          "lat": 30.66278,
+          "asset": 3,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "武侯祠",
+          "en": "Wuhou Shrine",
+          "lon": 104.0481,
+          "lat": 30.646,
+          "asset": 2,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "望江楼",
+          "en": "Wangjiang Pavilion",
+          "lon": 104.0913,
+          "lat": 30.6265,
+          "asset": 4,
+          "w": 1.15,
+          "h": 1.25
+        },
+        {
+          "cn": "成都大熊猫繁育研究基地",
+          "en": "Chengdu Panda Base",
+          "lon": 104.1453,
+          "lat": 30.7334,
+          "asset": 5,
+          "w": 1.15,
+          "h": 1.25
+        }
+      ],
+      "displayBounds": [
+        11572757.941521112,
+        3581916.029723335,
+        11600777.417396668,
+        3600595.680307038
+      ]
+    }
+  ]
+}
