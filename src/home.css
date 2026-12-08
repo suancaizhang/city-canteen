@@ -6,9 +6,10 @@ button:active:not(:disabled){transform:scale(var(--scale-pressed))}
 button:focus,a:focus{outline:2px solid var(--red);outline-offset:3px}
 .lobby{max-width:1160px;margin:0 auto;padding:var(--space-5) var(--space-6) var(--space-step-28);color:var(--ink)}
 .lobby-masthead,.lobby-brand,.lobby-collection,.lobby-menu-heading,.menu-bottom,.collection-heading{display:flex;align-items:center;justify-content:space-between}
-.lobby-masthead{margin-bottom:var(--space-4)}
-.lobby-brand{justify-content:flex-start;font-size:var(--text-page);font-weight:var(--weight-bold)}
-.lobby-sign{display:flex;align-items:center;justify-content:center;width:var(--touch-target);height:var(--touch-target);margin-right:var(--space-2);background:var(--accent-tint);color:var(--red);border-radius:var(--radius-small)}
+.lobby-masthead{position:relative;flex-wrap:nowrap;justify-content:flex-start;margin-bottom:var(--space-4)}
+.lobby-brand{justify-content:flex-start;flex:0 1 auto;min-width:0;font-size:var(--text-page);font-weight:var(--weight-bold)}
+.lobby-brand-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lobby-sign{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:var(--touch-target);height:var(--touch-target);margin-right:var(--space-2);background:var(--accent-tint);color:var(--red);border-radius:var(--radius-small)}
 .lobby-sign svg{width:32px;height:32px}
 .lobby-collection{position:fixed;right:var(--space-4);bottom:var(--space-5);bottom:calc(var(--space-5) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));z-index:10;background:var(--surface);border:1px solid var(--line);color:var(--ink);min-height:48px;padding:var(--space-2) var(--space-4);font-size:var(--text-label);box-shadow:var(--shadow-flat)}
 .lobby-collection svg{width:20px;height:20px;margin-right:var(--space-2)}
@@ -86,12 +87,15 @@ button.primary:disabled{background:var(--disabled);color:var(--muted)}
 .locale-controls{display:flex;align-items:center;flex-shrink:0}
 .locale-controls button{width:auto;flex:none;margin:0;min-width:var(--touch-target);min-height:var(--touch-target);padding:0 var(--space-2);border:0;background:transparent;color:var(--muted);font-size:var(--text-label);white-space:nowrap}
 .locale-controls button[aria-pressed="true"]{background:var(--accent-tint);color:var(--red)}
-.lobby-masthead>.locale-toolbar{order:2;min-width:0}
+.lobby-masthead>.locale-toolbar{order:2;min-width:0;margin-left:auto;flex-shrink:0;flex-wrap:nowrap}
 .modal-card>.locale-toolbar,.collection-panel>.locale-toolbar{justify-content:flex-end;margin-bottom:var(--space-3)}
 .locale-status{display:table;width:auto;max-width:100%;font-size:var(--text-label);font-weight:var(--weight-medium);color:var(--muted);background:var(--state-notice-surface);border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--space-1) var(--space-2);margin:0 var(--space-2) 0 0;line-height:var(--leading-1-5)}
 .locale-status[data-state="saved"]::before{content:"";display:inline-block;width:var(--space-1);height:var(--space-2);margin-right:var(--space-2);vertical-align:baseline;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 
 .locale-status:empty{display:none}
+/* Masthead status pill floats below the header row so switching languages
+   never reflows the music button, brand or language controls. */
+.lobby-masthead .locale-status{position:absolute;top:calc(100% + 4px);right:0;z-index:5;margin:0;white-space:nowrap}
 html[lang="en"] .hero-copy{max-width:65%}
 html[lang="en"] .hero-copy h1{letter-spacing:0}
 html[lang="en"] .menu-entry h3{min-height:var(--space-7);overflow-wrap:break-word}
@@ -102,7 +106,7 @@ html[lang="en"] .menu-entry{display:flex;flex-direction:column}
 html[lang="en"] .lobby-card{display:flex;flex-direction:column}
 html[lang="en"] .menu-entry{flex:1}
 html[lang="en"] .menu-bottom{margin-top:auto;padding-top:var(--space-2)}
-@media(max-width:600px){html[lang="en"] .lobby-brand{font-size:var(--text-english-title)}html[lang="en"] .lobby-sign{display:none}html[lang="en"] .kitchen-bar .brand small{font-size:var(--text-label)}html[lang="en"] .kitchen-bar{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:600px){html[lang="en"] .lobby-brand{font-size:var(--text-english-title)}html[lang="en"] .kitchen-bar .brand small{font-size:var(--text-label)}html[lang="en"] .kitchen-bar{grid-template-columns:minmax(0,1fr) auto}}
 
 html[lang="en"]{--font-hand:var(--font-body);--tracking-2px:0px;--tracking-3px:0px;--tracking-20px:var(--space-2)}
 @media(max-width:600px){html[lang="en"] .kitchen-bar .brand{font-size:var(--text-card);letter-spacing:0}}
@@ -121,7 +125,7 @@ html[lang="en"]{--font-hand:var(--font-body);--tracking-2px:0px;--tracking-3px:0
 .lobby-card[data-map-state="unlocked"] .city-replay{background:var(--surface);color:var(--state-owned-ink);border:1px solid var(--state-owned-ink)}
 .modal-card .locale-controls button{width:auto;margin:0;flex:none}
 
-@media(max-width:350px){.lobby-masthead .lobby-brand{font-size:var(--text-card)}.lobby-masthead .lobby-sign{width:var(--space-6);height:var(--space-6)}}
+@media(max-width:350px){.lobby-masthead .lobby-brand{font-size:var(--text-card)}html[lang="en"] .lobby-masthead .lobby-brand{font-size:var(--text-card)}.lobby-masthead .lobby-sign{width:var(--space-6);height:var(--space-6)}.lobby-masthead .locale-controls button{padding:0 var(--space-1)}}
 
 /* New food illustrations share the existing card and semantic theme tokens. */
 .city-changsha .city-art i,.city-zhangjiajie .city-art i,.city-hangzhou .city-art i{background-image:url("./assets/menu-new-cities.webp");background-size:200% 200%}
