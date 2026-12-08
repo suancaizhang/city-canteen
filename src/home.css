@@ -42,7 +42,7 @@ button:focus,a:focus{outline:2px solid var(--red);outline-offset:3px}
 .city-name{margin:var(--space-1) 0 0;color:var(--muted);font-size:var(--text-body);line-height:var(--leading-1-5)}
 .city-name small{display:none}
 .menu-bottom{margin-top:var(--space-2)}
-.menu-tag{font-size:var(--text-label);color:var(--muted)}
+.menu-tag{font-size:var(--text-label);color:var(--muted);white-space:nowrap}
 .city-enter{display:flex;align-items:center;justify-content:center;width:56px;min-height:var(--touch-target);padding:0;border:0;border-radius:var(--radius-pill);background:var(--red);color:var(--on-accent)}
 .city-enter:active:not(:disabled){transform:none}
 .city-enter:disabled{opacity:1;background:var(--disabled);color:var(--muted)}
@@ -68,6 +68,8 @@ button:focus,a:focus{outline:2px solid var(--red);outline-offset:3px}
  .lobby-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:var(--space-3)}
  .lobby-hero{min-height:180px}.hero-copy{padding:var(--space-4);max-width:58%}.hero-art{width:85%}.hero-airship{width:40px;height:28px;left:48%}
  .lobby-menu-heading{margin-top:var(--space-5)}.collection-panel{padding-left:var(--space-4);padding-right:var(--space-4)}
+ .menu-bottom{flex-wrap:wrap;row-gap:var(--space-2)}
+ .city-enter{flex:0 0 auto;min-width:88px;margin-left:auto}
 }
 @media(hover:hover) and (pointer:fine){
  .lobby-card:hover{box-shadow:var(--shadow-hover)}
@@ -125,7 +127,7 @@ html[lang="en"]{--font-hand:var(--font-body);--tracking-2px:0px;--tracking-3px:0
 .lobby-card[data-map-state="unlocked"] .city-replay{background:var(--surface);color:var(--state-owned-ink);border:1px solid var(--state-owned-ink)}
 .modal-card .locale-controls button{width:auto;margin:0;flex:none}
 
-@media(max-width:350px){.lobby-masthead .lobby-brand{font-size:var(--text-card)}html[lang="en"] .lobby-masthead .lobby-brand{font-size:var(--text-card)}.lobby-masthead .lobby-sign{width:var(--space-6);height:var(--space-6)}.lobby-masthead .locale-controls button{padding:0 var(--space-1)}}
+@media(max-width:350px){.lobby-masthead .lobby-brand{font-size:var(--text-card)}html[lang="en"] .lobby-masthead .lobby-brand{font-size:var(--text-card)}.lobby-masthead .lobby-sign{width:var(--space-6);height:var(--space-6)}.lobby-masthead .locale-controls button{padding:0 var(--space-1)}.lobby{position:relative}.lobby-collection{position:absolute;top:auto;bottom:var(--space-5)}}
 
 /* New food illustrations share the existing card and semantic theme tokens. */
 .city-changsha .city-art i,.city-zhangjiajie .city-art i,.city-hangzhou .city-art i{background-image:url("./assets/menu-new-cities.webp");background-size:200% 200%}
@@ -136,9 +138,10 @@ html[lang="en"]{--font-hand:var(--font-body);--tracking-2px:0px;--tracking-3px:0
 /* Focused entry-button polish; retain the warm food-discovery theme. */
 .lobby-card{cursor:pointer}
 .lobby-card:focus{outline:2px solid var(--red);outline-offset:3px}
-.city-enter{width:auto;min-width:76px;min-height:var(--touch-target);padding:0 var(--space-3);flex-shrink:0}
-.city-enter-label{font-size:var(--text-label);font-weight:var(--weight-semibold);white-space:nowrap}
-.city-enter .menu-arrow{margin-left:var(--space-2);font-size:var(--text-card)}
+.city-enter{width:auto;min-width:88px;min-height:42px;padding:0 var(--space-4);flex-shrink:0;box-shadow:0 1px 6px rgba(200,75,49,.22)}
+.city-enter:disabled{box-shadow:none}
+.city-enter-label{font-size:var(--text-body);font-weight:var(--weight-semibold);white-space:nowrap}
+.city-enter .menu-arrow{margin-left:6px;font-size:var(--text-body);line-height:1}
 .city-enter:active:not(:disabled){transform:scale(var(--scale-pressed))}
 #lobby-music{width:var(--touch-target);height:var(--touch-target);padding:0;border-radius:var(--radius-pill);color:var(--red);background:var(--accent-tint);flex-shrink:0;margin-right:var(--space-2);font-size:var(--text-page)}
 #lobby-music[aria-pressed="false"]{color:var(--muted);background:var(--surface-soft)}

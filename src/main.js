@@ -348,9 +348,9 @@ function modal(title,body,buttons,kicker='巷口回音'){
   const caption=document.createElement('span');caption.textContent=tr(label);button.appendChild(caption);
   button.addEventListener('click',action);$('modal-actions').appendChild(button);
  }
- $('modal').hidden=false;syncMusic();$('modal-actions').firstElementChild.focus();
+ $('modal').hidden=false;if(navScreen!=='modal')navPush('modal');syncMusic();$('modal-actions').firstElementChild.focus();
 }
-function closeModal(){modalRefresh=null;stopMap();$('modal').hidden=true;syncMusic();if(modalReturn&&modalReturn.isConnected)modalReturn.focus();last=0;orderTick=performance.now();wake();}
+function closeModal(after){var wasOpen=!$('modal').hidden;modalRefresh=null;stopMap();$('modal').hidden=true;syncMusic();if(modalReturn&&modalReturn.isConnected)modalReturn.focus();last=0;orderTick=performance.now();wake();if(wasOpen&&navScreen==='modal'){if(after)afterPop=after;try{history.back();}catch(e){if(after)after();}}else if(after){after();}}
 function mapButtons(returnTo){return mapRewards.has(city.id)&&mapFilms[city.id]?[[f('map.view',{city:tr(city.name)}),()=>showMap(city.id,returnTo),false,'map']]:[];}
 function rewardNote(){return '<p class="reward-note">'+(mapRewards.has(city.id)?(mapFilms[city.id]?f('map.collected',{city:tr(city.name)}):tr('✦ 城市地图动画即将加入')):tr('解锁本城城市地图动画：任意一单 ≥ 80 分，且配料全对。'))+'</p>';}
 function showMap(id,returnTo=showHome){
@@ -419,20 +419,31 @@ function openCollection(refresh=false){
   const icon=document.createElement('span');icon.className='collection-state-icon';icon.setAttribute('aria-hidden','true');
   icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(unlocked?'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>':'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>')+'</svg>';row.appendChild(icon);
   note.textContent=tr(unlocked?'城市地图已收藏':'任意一单 ≥ 80 分，且配料全对');copy.appendChild(note);row.appendChild(copy);
-  if(unlocked){const button=document.createElement('button');button.type='button';button.textContent=tr('查看地图');button.setAttribute('aria-label',f('map.viewLabel',{city:tr(c.name)}));button.addEventListener('click',()=>{closeCollection();showMap(c.id,()=>{closeModal();openCollection();});});row.appendChild(button);}
+  if(unlocked){const button=document.createElement('button');button.type='button';button.textContent=tr('查看地图');button.setAttribute('aria-label',f('map.viewLabel',{city:tr(c.name)}));button.addEventListener('click',()=>{closeCollection(()=>showMap(c.id,()=>closeModal(()=>openCollection())));});row.appendChild(button);}
   else {const state=document.createElement('span');state.className='collection-locked';state.textContent=tr('待解锁');row.appendChild(state);}
   host.appendChild(row);
  }
  $('collection-summary').textContent=count?f('map.summary',{count,total:playable.length}):tr('还没有收藏地图。先选一道喜欢的菜，完成订单后解锁。');
  if(refresh)return;
+ openCollectionDirect();
+ if(navScreen==='home')navPush('collection');
+}
+function openCollectionDirect(){
+ if(!$('collection-sheet').hidden)return;
  collectionReturn=document.activeElement;collectionScroll=window.scrollY;collectionBodyStyle=document.body.style.cssText;
  document.body.style.position='fixed';document.body.style.top=-collectionScroll+'px';document.body.style.width='100%';
  $('lobby').setAttribute('aria-hidden','true');$('collection-sheet').hidden=false;$('collection-open').setAttribute('aria-expanded','true');$('collection-close').focus();
 }
-function closeCollection(){
+function closeCollectionDirect(){
  if($('collection-sheet').hidden)return;
  $('collection-sheet').hidden=true;$('collection-open').setAttribute('aria-expanded','false');$('lobby').removeAttribute('aria-hidden');
  document.body.style.cssText=collectionBodyStyle;window.scrollTo(0,collectionScroll);if(collectionReturn&&collectionReturn.isConnected)collectionReturn.focus();
+}
+function closeCollection(after){
+ if($('collection-sheet').hidden){if(after)after();return;}
+ closeCollectionDirect();
+ if(navScreen==='collection'){if(after)afterPop=after;try{history.back();}catch(e){if(after)after();}}
+ else if(after){after();}
 }
 $('collection-open').addEventListener('click',()=>openCollection());
 $('collection-close').addEventListener('click',closeCollection);
@@ -442,10 +453,43 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeCollection();}
  if(e.key==='Tab'){const items=Array.from($('collection-sheet').querySelectorAll('button:not(:disabled)'));const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
 },true);
-function kitchenScreen(){document.body.dataset.screen='kitchen';$('lobby').hidden=true;homeOpen=false;syncMusic();}
-function showHome(){
+function kitchenScreen(){document.body.dataset.screen='kitchen';$('lobby').hidden=true;homeOpen=false;syncMusic();if(navScreen!=='kitchen')navPush('kitchen',city.id);}
+// History-backed navigation: the system back key / swipe returns to the
+// previous screen instead of closing the minitool. Levels: home, kitchen,
+// collection. The modal is an overlay; going back from it returns to the
+// screen underneath. All state changes flow through popstate so the
+// in-page screen and the history entry can never disagree for long.
+var navDepth=0,navScreen='home',afterPop=null;
+try{history.replaceState({screen:'home',depth:0},'');}catch(e){}
+function navPush(screen,cityId){
+ var entry={screen:screen,depth:navDepth+1};
+ if(cityId)entry.city=cityId;
+ try{history.pushState(entry,'');navDepth++;navScreen=screen;}catch(e){}
+}
+function navRender(entry){
+ if(!entry||typeof entry.depth!=='number')return;
+ navDepth=entry.depth;navScreen=entry.screen||'home';
+ if(entry.screen==='collection')openCollectionDirect();
+ else if(entry.screen==='kitchen')showKitchenDirect(entry.city);
+ else if(entry.screen==='modal'){if(homeOpen)showHomeDirect();else showKitchenDirect(entry.city);}
+ else showHomeDirect();
+ if(afterPop){var fn=afterPop;afterPop=null;fn();}
+}
+window.addEventListener('popstate',function(e){navRender(e.state);});
+function showHomeDirect(){
  if(drag){st.gesture=null;drag=null;tool.visible=false;bowl.position.copy(bowlPos);}
- homeOpen=true;syncMusic();modalRefresh=null;stopMap();$('modal').hidden=true;$('modal-body').innerHTML='';$('modal-actions').innerHTML='';document.body.dataset.screen='home';$('lobby').hidden=false;cancelAnimationFrame(raf);raf=0;last=0;refreshLobby();document.title=tr('城市小食堂 · 选一座城，开一间食堂');window.scrollTo(0,0);$('lobby-title').focus();
+ homeOpen=true;syncMusic();modalRefresh=null;stopMap();$('modal').hidden=true;$('modal-body').innerHTML='';$('modal-actions').innerHTML='';if(!$('collection-sheet').hidden)closeCollectionDirect();document.body.dataset.screen='home';$('lobby').hidden=false;cancelAnimationFrame(raf);raf=0;last=0;refreshLobby();document.title=tr('城市小食堂 · 选一座城，开一间食堂');window.scrollTo(0,0);$('lobby-title').focus();
+}
+function showHome(){
+ if(navDepth>0){try{history.go(-navDepth);}catch(e){showHomeDirect();}}
+ else showHomeDirect();
+}
+function showKitchenDirect(cityId){
+ if(!hasSession||lost||s.completed||resultOpen){showHomeDirect();return;}
+ if(cityId&&cityId!==city.id){switchCity(cityId);return;}
+ if(paused)paused=false;
+ if(homeOpen){resumeKitchen();return;}
+ if(!$('modal').hidden)closeModal();
 }
 async function enterCity(id){
  if(booting||!playable.some(c=>c.id===id))return;

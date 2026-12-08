@@ -1,12 +1,11 @@
 import {prepareMusic} from './instrumental.js';
 export function kitchenMusic(track, button, homeButton) {
- let active=false, enabled=true, generation=0, pending=false;
+ let active=false, enabled=true, generation=0, pending=false, shown=false;
  const buttons=[button,homeButton].filter(Boolean);buttons.forEach(b=>b.disabled=!track.available);
 
  function label() {
-  const playing=enabled&&!track.paused;
-  const action=window.CanteenI18n.text(playing?'关闭音乐':'开启音乐');
-  buttons.forEach(b=>{b.setAttribute('aria-label',action);b.title=action;b.setAttribute('aria-pressed',String(playing));});
+  const action=window.CanteenI18n.text(shown?'关闭音乐':'开启音乐');
+  buttons.forEach(b=>{b.setAttribute('aria-label',action);b.title=action;b.setAttribute('aria-pressed',String(shown));});
  }
 
  function play() {
@@ -17,6 +16,7 @@ export function kitchenMusic(track, button, homeButton) {
   const settled=()=>{
    if(attempt!==generation)return;
    pending=false;
+   shown=!track.paused;
    label();
   };
   try{
@@ -48,8 +48,10 @@ export function kitchenMusic(track, button, homeButton) {
  window.CanteenI18n.onChange(label);
  label();
  buttons.forEach(button=>button.addEventListener('click',()=>{
-  if(enabled&&!track.paused){enabled=false;stop();}
-  else{enabled=true;if(pending)prepareMusic().catch(()=>{});else play();}
+  shown=!shown;
+  label();
+  if(shown){enabled=true;if(pending)prepareMusic().catch(()=>{});else play();}
+  else{enabled=false;stop();}
  }));
  document.addEventListener('pointerup',retry);
  document.addEventListener('keydown',retry);
