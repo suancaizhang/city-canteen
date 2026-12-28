@@ -1,5 +1,6 @@
 import phrases from './i18n-phrases.json';
 import messages from './i18n-messages.json';
+import {getPlatformStorage} from './platform.js';
 (function(){
  'use strict';
  let locale='zh-CN',revision=0,status='session',adapter=null,writeQueue=Promise.resolve();
@@ -25,11 +26,10 @@ import messages from './i18n-messages.json';
   for(const button of document.querySelectorAll('[data-set-locale]')){button.setAttribute('aria-pressed',String(button.dataset.setLocale===locale));button.closest('.locale-controls').setAttribute('aria-label',format('locale.choose'));}
   updateStatus();listeners.forEach(fn=>fn(locale));
  }
- function bounded(promise,ms=1800){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Preference request timed out')),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});});}
- const validVersion=value=>/^[1-9]\d{6,}$/.test(String(value))&&Number.isSafeInteger(Number(value))?Math.floor(Number(value)/1000):null;
  async function init(){const startingRevision=revision;try{
-   const xhs=window.xhs,sdk=xhs&&xhs.miniTool;
-   if(xhs){let options=xhs.launchOptions,v=validVersion(options&&options.miniToolEnv&&options.miniToolEnv.buildVersion);if(v===null&&sdk&&typeof sdk.getLaunchOptions==='function'){options=await bounded(sdk.getLaunchOptions());v=validVersion(options&&options.miniToolEnv&&options.miniToolEnv.buildVersion);}if(v!==null&&v>=9460&&sdk&&typeof sdk.getStorage==='function'&&typeof sdk.setStorage==='function')adapter={read:async()=>{const result=await bounded(sdk.getStorage({key}));if(!result||result.errMsg!=='getStorage:ok')throw Error('Read not confirmed');return result.data;},write:async value=>{const result=await bounded(sdk.setStorage({key,data:value}));if(!result||result.errMsg!=='setStorage:ok')throw Error('Write not confirmed');}};
+   if(window.xhs){
+     const storage=await getPlatformStorage(window.xhs,1800);
+     if(storage) adapter={read:()=>storage.read(key),write:value=>storage.write(key,value)};
    }else if(__BROWSER_PREVIEW__){adapter={read:()=>window.localStorage.getItem(key),write:value=>window.localStorage.setItem(key,value)};}
    if(!adapter)return;
    const raw=await adapter.read();if(raw!==null&&raw!==undefined&&raw!==''){const saved=JSON.parse(raw);if(saved.version!==1||!['zh-CN','en'].includes(saved.locale))throw Error('Invalid language preference');if(revision===startingRevision){locale=saved.locale;status='saved';apply();}}

@@ -1,13 +1,13 @@
-const {chromium}=require('C:/Users/home/AppData/Local/OpenAI/Codex/runtimes/cua_node/5649c8f9b0cb6b03/bin/node_modules/playwright');
+const {chromium}=require(process.env.CANTEEN_PLAYWRIGHT || 'playwright');
 const {resolve}=require('node:path');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 
 (async()=>{
- const browser=await chromium.launch({executablePath:'C:/Users/home/AppData/Local/ms-playwright/chromium-1254/chrome-win64/chrome.exe',args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CANTEEN_CHROMIUM || 'C:/Users/home/AppData/Local/ms-playwright/chromium-1254/chrome-win64/chrome.exe',args:['--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,offline:true});
-  await page.goto(pathToFileURL(resolve('artifacts/城市小食堂-七城与地图动画.html')).href);
+  await page.goto(pathToFileURL(resolve('artifacts/城市小食堂-十八城烟火-中英双语.html')).href);
   await page.locator('[data-city="chengdu"]').tap();
   await page.waitForFunction(()=>window.Chengdu3D);
   for(const [width,height] of [[320,568],[390,844],[430,932],[667,375],[844,390],[1280,800]]){

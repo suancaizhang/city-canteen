@@ -8,7 +8,7 @@ node tests/minitool-static.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Static audit failed' }
 python tests/verify-release.py --pack
 if ($LASTEXITCODE -ne 0) { throw 'ZIP verification failed' }
-$artifact = Join-Path $PSScriptRoot 'artifacts/城市小食堂-十城中英双语-小红书小工具.zip'
+$artifact = Join-Path $PSScriptRoot 'artifacts/城市小食堂-十八城烟火-中英双语-小红书小工具.zip'
 if ($SkillAudit) {
  node $SkillAudit minitool-dist
  if ($LASTEXITCODE -ne 0) { throw 'Skill directory audit failed' }

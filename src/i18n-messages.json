@@ -39,6 +39,26 @@
     "把{dish}拖到出餐区",
     "Drag {dish} to the serving tray"
   ],
+  "progress.actions": [
+    "已完成 {count} / {total}",
+    "Completed {count} / {total}"
+  ],
+  "progress.tray": [
+    "拖到右侧圆圈内松手",
+    "Release inside the ring on the right"
+  ],
+  "progress.left": [
+    "下一锤敲左边 · {count} / 8",
+    "Tap left next · {count} / 8"
+  ],
+  "progress.right": [
+    "下一锤敲右边 · {count} / 8",
+    "Tap right next · {count} / 8"
+  ],
+  "progress.rolled": [
+    "已经卷好，可以出餐了",
+    "Rolled and ready to serve"
+  ],
   "progress.spread": [
     "已铺开 {value}% · 38% 可继续",
     "Spread {value}% · Continue at 38%"

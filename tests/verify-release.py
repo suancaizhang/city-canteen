@@ -5,7 +5,7 @@ import sys
 import hashlib, json
 
 root = Path(__file__).resolve().parent.parent
-artifact = root / 'artifacts' / '城市小食堂-十城中英双语-小红书小工具.zip'
+artifact = root / 'artifacts' / '城市小食堂-十八城烟火-中英双语-小红书小工具.zip'
 build = root / 'minitool-dist'
 def verify(candidate):
     with ZipFile(candidate) as archive:
@@ -41,5 +41,5 @@ report = {'artifact': str(artifact), 'bytes': artifact.stat().st_size,
           'MiB': round(artifact.stat().st_size / 1048576, 4),
           'sha256': hashlib.sha256(artifact.read_bytes()).hexdigest(),
           'entries': names, 'crcPassed': True, 'exactMatchToAuditedBuild': True}
-(root / 'artifacts' / 'ten-city-package-qa.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+(root / 'artifacts' / 'eighteen-city-package-qa.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps({k: v for k, v in report.items() if k != 'entries'}, ensure_ascii=True))

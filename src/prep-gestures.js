@@ -21,7 +21,7 @@ export function surfaceHeight(city, cooked, x, z) {
 }
 
 export function brushSegment(stage,food,city,start,end) {
- const sheet=city==='guangzhou';
+ const sheet=city==='guangzhou'||city==='dali';
  const width=sheet?1.08:1.0, depth=sheet?.80:1.0;
  if(!stage.brush){
   const cells=[];

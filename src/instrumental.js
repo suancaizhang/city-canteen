@@ -9,7 +9,15 @@ const cities = {
   wuhan: [55,86,[7,4,2,0,2,4,9,7],[0,1.5,3],'flute'],
   changsha: [55,100,[0,4,7,9,7,4,2,0],[0,.75,2.5],'lute'],
   zhangjiajie: [50,78,[0,7,5,9,7,2,5,0],[0,1.5,3],'flute'],
-  hangzhou: [57,80,[4,7,9,12,9,7,4,2],[.5,1.5,3],'bell']
+  hangzhou: [57,80,[4,7,9,12,9,7,4,2],[.5,1.5,3],'bell'],
+  tianjin: [55,104,[2,7,4,9,7,12,2,0],[0,.8,2.25],'lute'],
+  harbin: [53,88,[0,4,9,7,11,4,2,-1],[0,1.5,2.8],'keys'],
+  kashgar: [50,108,[0,1,5,7,3,1,8,7],[0,.75,2.75],'lute'],
+  zibo: [52,112,[4,2,7,9,2,12,7,0],[.25,1,2.5],'keys'],
+  liuzhou: [55,82,[9,4,7,0,2,7,4,12],[0,1.75,2.75],'flute'],
+  shantou: [57,94,[0,7,2,4,9,4,12,7],[0,1.25,2],'lute'],
+  dali: [52,76,[7,9,4,2,0,7,12,9],[.5,1.75,3.25],'flute'],
+  haikou: [55,96,[4,9,7,2,12,4,0,7],[0,1.5,2.25],'bell']
 };
 const kitchenDuration = 64 * 60 / 84;
 const OutputContext = window.AudioContext || window.webkitAudioContext;
@@ -58,7 +66,7 @@ function mapScore(city,note) {
     const start=bar*4, lower=root+[0,-5,-3,-5][bar%4];
     note(start,2,lower-12,'bass',.34);
     note(start+2,1.4,lower-5,'bass',.19);
-    if (['xian','chongqing','beijing'].includes(city)) {
+    if (['xian','chongqing','beijing','zibo','kashgar'].includes(city)) {
       note(start,.6,root,'drum',.30);
       note(start+2.5,.5,root,'drum',.16);
     }

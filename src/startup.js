@@ -1,6 +1,10 @@
 (function () {
   'use strict';
   var I=window.CanteenI18n;
+  if (!I) {
+    document.getElementById('lobby-status').textContent = '语言文件未能加载，请退出后重新打开。 / Reopen to reload the language file.';
+    return;
+  }
   var loading = document.getElementById('loading');
   var done = false,lastTitle='',lastDetail='';
   I.onChange(function(){if(!done)show(lastTitle,lastDetail);});
@@ -16,7 +20,7 @@
     if (homeStatus && document.body.getAttribute('data-screen') === 'home') homeStatus.textContent = I.text(title) + ' ' + I.text(detail || '菜单即将就绪。');
   }
   var timer = setTimeout(function () {
-    show('3D 灶台启动未完成', '请在 Chrome / Edge 中打开本机试玩入口。如果仍无法启动，请把此处提示发给我。');
+    show('3D 灶台启动未完成', '请退出后重新打开小工具。');
   }, 15000);
   window.CanteenStartup = {
     phase: function (message) { show(message); },
@@ -26,14 +30,14 @@
   window.addEventListener('error', function (event) {
     if (done) return;
     var script = event.target && event.target.tagName === 'SCRIPT';
-    window.CanteenStartup.error(script ? '游戏脚本未能加载，请使用完整浏览器打开本机试玩入口。' : I.format('error.startup',{message:I.text(event.message || '脚本执行失败')}));
+    window.CanteenStartup.error(script ? '游戏脚本未能加载，请退出后重新打开小工具。' : I.format('error.startup',{message:I.text(event.message || '脚本执行失败')}));
   }, true);
   window.addEventListener('unhandledrejection', function (event) {
     if (!done) window.CanteenStartup.error(I.format('error.startup',{message:I.text(event.reason && event.reason.message || '初始化未完成')}));
   });
   window.addEventListener('securitypolicyviolation', function (event) {
     if (!done && String(event.violatedDirective).indexOf('script-src') === 0) {
-      window.CanteenStartup.error('当前预览限制了脚本运行。请在完整浏览器打开本机试玩入口。');
+      window.CanteenStartup.error('脚本运行受限，请退出后重新打开小工具。');
     }
   });
   show(document.body.getAttribute('data-screen') === 'home' ? '正在准备城市菜单…' : '正在加载 3D 引擎…');

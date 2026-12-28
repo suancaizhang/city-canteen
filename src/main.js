@@ -11,12 +11,18 @@ import {buildXian} from './xian.js';
 import {buildCityKitchen,cityDetails} from './city-scenes.js';
 import {addNewCities,newCityDetails} from './new-cities.js';
 import {buildNewCityKitchen} from './new-city-scenes.js';
+import {specialtyKitchens, buildSpecialtyKitchen} from './specialty-kitchen.js';
+import {actionTargets} from './shared/specialty-gestures.js';
 import {mapFilms,createMapRewards} from './map-rewards.js';
 import {initPlatformLayout} from './platform.js';
 import './shared/core.js';
 import './shared/data.js';
 
-const I=window.CanteenI18n, tr=I.text, f=I.format;
+// Keep the static menu and startup.js recovery message if the language script failed.
+if (window.CanteenI18n) startCanteen(window.CanteenI18n);
+
+function startCanteen(I) {
+const tr=I.text, f=I.format;
 const $=id=>document.getElementById(id),K=window.KitchenCore;
 const mapRewards=createMapRewards({browserPreview:__BROWSER_PREVIEW__});
 if(!__BROWSER_PREVIEW__)initPlatformLayout();
@@ -27,7 +33,7 @@ const requestedCity=new URLSearchParams(location.search).get('city')||document.b
 let city=playable.find(c=>c.id===requestedCity)||playable.find(c=>c.id==='chengdu');
 let s=K.session(city),st=K.stepState(city.steps[0].kind),paused=false,resultOpen=false,homeOpen=true,lost=false,xianVisual=null;
 let orbitYaw=0,orbitPitch=0;
-let hasSession=false,booting=false,failureMessage='';
+let hasSession=false,booting=false,failureMessage='',menuScroll=0;
 const kitchenLabels=[];
 for(const button of document.querySelectorAll('.kitchen-bar [data-control-icon]')){
  button.insertAdjacentHTML('afterbegin',controlIcon(button.dataset.controlIcon));
@@ -104,7 +110,10 @@ function buildScene(){
  const fill=new T.DirectionalLight('#bcd9e0',.8);fill.position.set(5,4,-3);scene.add(fill);
  if(city.id!=='chengdu'){
    const helpers={scene,mesh,box,cylinder,torus,label,mat,instances,setInstance,makeNoodles,dish};
-   xianVisual=city.id==='xian'?buildXian(helpers):newCityDetails[city.id]?buildNewCityKitchen(city,helpers):buildCityKitchen(city,helpers);
+   if (specialtyKitchens[city.id]) xianVisual = buildSpecialtyKitchen(city, helpers);
+   else if (city.id === 'xian') xianVisual = buildXian(helpers);
+   else if (newCityDetails[city.id]) xianVisual = buildNewCityKitchen(city, helpers);
+   else xianVisual = buildCityKitchen(city, helpers);
    ({bowl,tool,guide,flame,atmosphere}=xianVisual);steam=new T.Group();water=new T.Object3D();staticBatch();
    pickVolume('pot',-3,.65,-.7,2.2,1.2,2);pickVolume('meat',-3,.25,1.5,1.6,.6,1.5);pickVolume('bowl',0,.4,.65,2.5,.8,2.5);pickVolume('serve',3.05,.12,1.05,2.15,.24,2.1);
    city.addons.forEach((name,i)=>pickVolume(name,-.9+i*1.48,.2,-1.57,1.05,.4,1.05));return;
@@ -153,12 +162,14 @@ function buildScene(){
  pickVolume('pot',-3,.65,-.7,2.05,.95,1.9);pickVolume('meat',-3,.25,1.5,1.5,.5,1.5);pickVolume('bowl',0,.4,.65,2.4,.8,2.4);pickVolume('serve',3.05,.12,1.05,2.15,.24,2.1);
  city.addons.forEach((name,i)=>pickVolume(name,-.9+i*1.48,.2,-1.57,1.05,.4,1.05));
 }
-function cameraView(){const aspect=$('viewport').clientWidth/$('viewport').clientHeight;const distance=Math.max(10.2,10.6/aspect);const detail=st&&['chop','roll','fold','stir','spread'].includes(st.kind);const views=[[0,.78,1],[.42,.9,.95],[-.42,.9,.95],[0,1.55,.62]];const prep=st.kind==='spread'||st.kind==='chop';const v=prep&&viewIndex===0?[0,1.06,.72]:views[viewIndex];camera.position.set(v[0]*distance,v[1]*distance,v[2]*distance);const heating=st.kind==='heat';if(detail||heating)camera.position.multiplyScalar(prep?.60:.72);if(heating)camera.position.x-=2;const focus=new T.Vector3(heating?-2:0,detail?.38:.35,detail?.65:0);const polar=new T.Spherical().setFromVector3(camera.position.clone().sub(focus));polar.theta+=orbitYaw;polar.phi=Math.max(.28,Math.min(1.25,polar.phi+orbitPitch));camera.position.copy(focus).add(new T.Vector3().setFromSpherical(polar));camera.lookAt(focus);camera.updateMatrixWorld();dirty=true;}
+function cameraView(){const aspect=$('viewport').clientWidth/$('viewport').clientHeight;const distance=Math.max(10.2,10.6/aspect);const detail=actionTargets[st.kind]||['chop','roll','fold','stir','spread'].includes(st.kind);const views=[[0,.78,1],[.42,.9,.95],[-.42,.9,.95],[0,1.55,.62]];const prep=actionTargets[st.kind]||st.kind==='spread'||st.kind==='chop';const v=prep&&viewIndex===0?[0,1.06,.72]:views[viewIndex];camera.position.set(v[0]*distance,v[1]*distance,v[2]*distance);const heating=st.kind==='heat';if(detail||heating)camera.position.multiplyScalar(prep?.60:.72);if(heating)camera.position.x-=2;const focus=new T.Vector3(heating?-2:0,detail?.38:.35,detail?.65:0);const polar=new T.Spherical().setFromVector3(camera.position.clone().sub(focus));polar.theta+=orbitYaw;polar.phi=Math.max(.28,Math.min(1.25,polar.phi+orbitPitch));camera.position.copy(focus).add(new T.Vector3().setFromSpherical(polar));camera.lookAt(focus);camera.updateMatrixWorld();dirty=true;}
 function resize(){if(!renderer||document.body.dataset.screen==='home')return;const w=$('viewport').clientWidth,h=$('viewport').clientHeight,dpr=Math.min(devicePixelRatio||1,quality?1.5:1,Math.sqrt((quality?1800000:900000)/(w*h)));renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();cameraView();if(readyAt)wake();}
 function qualitySet(value){quality=value;scene.traverse(o=>{if(o.userData.lowOptional)o.visible=!!value;});renderer.shadowMap.enabled=!!value;renderer.shadowMap.needsUpdate=true;$('quality').querySelector('.tool-value').textContent=tr(value?'标准':'流畅');resize();}
 function project(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
 function workingHeight(x,z){
+ if(st.kind==='chop'&&city.id==='harbin')return .605;
  if(st.kind==='chop'&&newCityDetails[city.id])return .24;
+ if(st.kind==='spread'&&specialtyKitchens[city.id])return .62;
  return st.kind==='spread'||st.kind==='chop'?surfaceHeight(city.id,s.food.cooked,x,z):.77;
 }
 function point(e,rect=renderer.domElement.getBoundingClientRect()){
@@ -193,6 +204,8 @@ function ui(){
  cameraView();document.title=f('city.title',{city:tr(city.name),dish:tr(city.dish)});
  document.querySelector('.brand small').textContent=f('city.chapter',{city:tr(city.name)});
  document.querySelector('.ticket h2').textContent=tr(city.dish);
+ document.querySelector('.ticket-head span').textContent=tr('当前订单');
+ document.querySelector('.ticket-head .mobile-dish').textContent=tr(city.dish);
  document.querySelector('.scene-heading h1').textContent=tr(cityDetails[city.id].heading);
  document.querySelector('.scene-heading .eyebrow').textContent=cityDetails[city.id].en+' / '+tr(city.sign);
  document.querySelector('.chapter').textContent=tr(city.name);document.querySelector('footer span').textContent=f('city.preview',{city:tr(city.name)});
@@ -212,9 +225,10 @@ function ui(){
  guide.scale.setScalar(1);guide.position.set(st.kind==='serve'?3.05:0,.83,st.kind==='serve'?1.05:.65);guide.visible=st.kind==='serve'||city.id==='chengdu';updateProgress();
  if(st.kind==='season'){$('hint').textContent=tr('照小票点配料取一份，再按住食物拖动撒开；每次取料计一份。');$('scene-tip').textContent=tr('点配料取一份 → 在食物上拖动撒开');}
  if(st.kind==='spread'){$('hint').textContent=tr(city.steps[s.step].hint);$('scene-tip').textContent=tr('直接按住食物来回刷，边缘也能刷到');}
- if(st.kind==='chop'){$('hint').textContent=tr('在食材上竖向短划，来回划也能连续切。');$('scene-tip').textContent=$('hint').textContent;}
+ if(st.kind==='chop'&&!specialtyKitchens[city.id]){$('hint').textContent=tr('在食材上竖向短划，来回划也能连续切。');$('scene-tip').textContent=$('hint').textContent;}
  if(st.kind==='fold')$('scene-tip').textContent=tr(cityDetails[city.id].foldHint||'依次点中央面皮的六个金色折点，捏好包口');
  if(city.id==='xian'){guide.visible=st.kind==='serve';if(st.kind==='season'){$('hint').textContent=tr('点配料碟取一份，再在馍里拖动撒开。照小票放，份数别弄错。');$('scene-tip').textContent=tr('取一份配料 → 在馍里拖动撒开');}}
+ if(specialtyKitchens[city.id] && st.kind==='serve')$('scene-tip').textContent=f('order.serve',{dish:tr(city.dish)});
  $('hint').hidden=$('hint').textContent===$('scene-tip').textContent;
 }
 function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progress').style.width='3px';$('progress').style.left=Math.min(100,st.heatPoint/1.1*100)+'%';}else $('progress').style.width=Math.min(100,p*100)+'%';
@@ -236,9 +250,12 @@ function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progres
  if(city.id!=='chengdu'&&city.id!=='xian'){
   if(st.kind==='chop')message=f('progress.cut',{value:st.cuts});
   if(st.kind==='fold')message=f(city.id==='changsha'?'progress.pierce':'progress.fold',{value:st.folds.length});
-  if(st.kind==='roll')message=tr(st.rolled?'肠粉已卷好':'按住中央粉皮左侧，横向划到右侧');
+  if(st.kind==='roll'){
+   if(specialtyKitchens[city.id])message=st.rolled?f('progress.rolled'):f('progress.actions',{count:0,total:1});
+   else message=tr(st.rolled?'肠粉已卷好':'按住中央粉皮左侧，横向划到右侧');
+  }
   if(st.kind==='heat')message=st.heatStopped?f('progress.heat',{value:st.heatScore}):tr(st.heating?'指针进入绿色区间后，点击起锅按钮':'开火后等待绿色区间');
-  if(st.kind==='serve')message=f('order.serve',{dish:tr(city.dish)});
+  if(st.kind==='serve')message=specialtyKitchens[city.id]?f('progress.tray'):f('order.serve',{dish:tr(city.dish)});
   if(st.kind==='spread')message=tr(st.message)||f('progress.spread',{value:Math.round(p*100)});
  }
  if(st.kind==='spread'){
@@ -250,11 +267,18 @@ function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progres
    message=f('progress.touchup',{value:Math.floor(p*100)});
   }
  }
+ if(actionTargets[st.kind]){
+  const target=actionTargets[st.kind];
+  message=f('progress.actions',{count:st.count,total:target});
+  if(st.kind==='pound'&&st.count<target)message=f(st.count%2?'progress.right':'progress.left',{count:st.count});
+  if(st.kind==='drizzle')message=Math.floor(p*100)+'%';
+ }
  $('feedback').textContent=message;$('next').disabled=!K.ready(st)||st.kind==='serve';
  if(st.kind==='season')for(const b of $('stage-controls').children)b.classList.toggle('selected',b.dataset.ingredient===st.active);
 }
 function beginDrag(e,forced){if(paused||resultOpen||homeOpen||lost||drag||e.button>0)return;const p=point(e);if(!p)return;const name=forced||pickName();
  if((st.kind==='chop'||st.kind==='spread')&&Math.hypot(p.x,p.z-.65)>1.58)return;
+ if(actionTargets[st.kind]&&(K.ready(st)||Math.hypot(p.x,p.z-.65)>1.36))return;
  if(['roll','fold'].includes(st.kind)&&name!=='bowl')return;
  if(st.kind==='heat'&&name==='pot'){heatAction();return;}
  if(st.kind==='season'&&city.addons.includes(name)){loadIngredient(name);return;}
@@ -262,10 +286,10 @@ function beginDrag(e,forced){if(paused||resultOpen||homeOpen||lost||drag||e.butt
  if(['season','stir','serve'].includes(st.kind)&&name!=='bowl')return;
  if(st.kind==='heat')return;
  if(st.kind==='season'&&!st.load){st.message='先点配料碟或按钮取一份，再来撒料';updateProgress();return;}
- e.preventDefault();drag={id:e.pointerId,element:e.currentTarget};e.currentTarget.setPointerCapture(e.pointerId);K.begin(s,st,st.kind==='fill'?{x:39,y:145}:logical(p));tool.visible=st.kind!=='serve';tool.position.copy(p);tool.position.y=p.y+.08;
+ e.preventDefault();drag={id:e.pointerId,element:e.currentTarget};e.currentTarget.setPointerCapture(e.pointerId);K.begin(s,st,st.kind==='fill'?{x:39,y:145}:logical(p));tool.visible=st.kind!=='serve'&&!actionTargets[st.kind];tool.position.copy(p);tool.position.y=p.y+.08;
  if(st.kind==='chop'||st.kind==='spread'){
   drag.lastPoint={x:p.x,z:p.z};drag.lastScreen={clientX:e.clientX,clientY:e.clientY};
-  drag.knifeThreshold=Math.max(8,Math.min(16,Math.abs(project(1,.24,.65).x-project(0,.24,.65).x)*.20));
+  drag.knifeThreshold=Math.max(8,Math.min(16,Math.abs(project(1,p.y,.65).x-project(0,p.y,.65).x)*.20));
   prepMove(e,p);
  }
  wake();
@@ -365,9 +389,18 @@ function finish(timeout){if(resultOpen)return;if(drag){st.gesture=null;drag=null
 }
 function renderResult(r){
  const mood=r.timeout?'late':r.mismatches.length?'wrong':r.score>=85?'great':'okay';
- const feedback=I.locale==='en'?f('feedback.'+mood,{city:tr(city.name)}):K.feedback(city,r,s.index);
+ const feedback=I.locale==='en'&&!specialtyKitchens[city.id]?f('feedback.'+mood,{city:tr(city.name)}):K.feedback(city,r,s.index);
  const mismatch=I.locale==='zh-CN'?r.mismatches.join('，'):(r.mismatchDetails||[]).map(item=>f('result.mismatch',{ingredient:tr(item.ingredient),wanted:item.wanted,actual:item.actual,change:item.actual<item.wanted?'少放':'多放'})).join(I.locale==='en'?'; ':'，');
  modal(feedback,'<div class="result-score">'+r.score+'<small>'+tr('本单得分 / 100')+'</small></div><p>'+(r.mismatches.length?mismatch:tr('配料放得刚刚好。'))+'<br>'+f('result.details',r)+'<br>'+f('result.coins',r)+'</p>'+rewardNote(),[[s.index===3?'看看今日成绩':'接待下一位街坊',()=>{K.advance(s);resultOpen=false;if(s.completed){homeOpen=true;showClosed();}else{st=K.stepState(city.steps[0].kind);bowl.position.copy(bowlPos);syncFood();ui();closeModal();}},true],...mapButtons(()=>renderResult(r)),['返回首页',showHome]]);
+ const note=$('modal-body').querySelector('.reward-note');
+ const id=city.id;
+ mapRewards.whenSettled().then(()=>{
+  if(!note.isConnected||mapRewards.status(id)==='saved')return;
+  const notice=document.createElement('p');
+  notice.setAttribute('role','status');
+  notice.textContent=tr('本单进度暂未确认保存，关闭后可能丢失。');
+  note.after(notice);
+ });
  modalRefresh=()=>renderResult(r);
 }
 function showClosed(){modal('今日收摊，辛苦啦。','<p>'+f('result.close',{coins:s.history.reduce((a,r)=>a+r.earned,s.carriedEarnings)})+'</p>',[[f('result.again',{city:tr(city.name)}),reset,true],...mapButtons(showHome),['返回首页',showHome]]);modalRefresh=showClosed;}
@@ -392,12 +425,41 @@ function reset(){
 function resetKitchenView(){
  paused=resultOpen=homeOpen=false;drag=null;tool.visible=false;bowl.position.copy(bowlPos);syncFood();ui();closeModal();
 }
+function releaseKitchenResources(){
+ const geometries=new Set(),materials=new Set(),textures=new Set();
+ scene.traverse(object=>{
+  if(object.isInstancedMesh)object.dispose();
+  if(object.geometry)geometries.add(object.geometry);
+  if(object.material){
+   const list=Array.isArray(object.material)?object.material:[object.material];
+   list.forEach(material=>materials.add(material));
+  }
+  if(object.shadow?.map){
+   object.shadow.map.dispose();
+   object.shadow.map=null;
+  }
+ });
+ for(const material of materials){
+  for(const value of Object.values(material))if(value?.isTexture)textures.add(value);
+  for(const uniform of Object.values(material.uniforms||{})){
+   if(uniform.value?.isTexture)textures.add(uniform.value);
+  }
+ }
+ textures.forEach(texture=>texture.dispose());
+ geometries.forEach(geometry=>geometry.dispose());
+ materials.forEach(material=>material.dispose());
+}
 function switchCity(id){
  if(city.id===id){reset();return;}
- const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m));if(o.shadow&&o.shadow.map)o.shadow.map.dispose();});materials.forEach(m=>{Object.values(m).forEach(v=>{if(v&&v.isTexture)textures.add(v);});if(m.uniforms)Object.values(m.uniforms).forEach(v=>{if(v.value&&v.value.isTexture)textures.add(v.value);});});textures.forEach(t=>t.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());pickables.forEach(o=>{o.geometry.dispose();o.material.dispose();});pickables.length=0;staticMeshes.length=0;kitchenLabels.length=0;mats.clear();xianVisual=null;
+ releaseKitchenResources();
+ pickables.forEach(o=>{o.geometry.dispose();o.material.dispose();});
+ pickables.length=0;staticMeshes.length=0;kitchenLabels.length=0;mats.clear();xianVisual=null;
  city=window.KitchenData.cities.find(c=>c.id===id);startCityOrder();buildScene();resize();renderer.shadowMap.needsUpdate=true;resetKitchenView();
 }
 function refreshLobby(){
+ if($('collection-open').disabled)return;
+ const readFailed=playable.some(c=>mapRewards.status(c.id)==='read-error');
+ $('lobby-status').textContent=tr(readFailed?'部分城市进度读取失败，本次进度仅在当前页面保留。':'每城首次练习不限时');
  let count=0;
  for(const c of playable){
   const unlocked=mapRewards.has(c.id);
@@ -446,20 +508,29 @@ function closeCollection(after){
  else if(after){after();}
 }
 $('collection-open').addEventListener('click',()=>openCollection());
-$('collection-close').addEventListener('click',closeCollection);
+$('collection-close').addEventListener('click',()=>closeCollection());
 $('collection-sheet').addEventListener('click',e=>{if(e.target===$('collection-sheet'))closeCollection();});
 document.addEventListener('keydown',e=>{
  if($('collection-sheet').hidden)return;
  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeCollection();}
  if(e.key==='Tab'){const items=Array.from($('collection-sheet').querySelectorAll('button:not(:disabled)'));const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
 },true);
-function kitchenScreen(){document.body.dataset.screen='kitchen';$('lobby').hidden=true;homeOpen=false;syncMusic();if(navScreen!=='kitchen')navPush('kitchen',city.id);}
+function kitchenScreen(id){
+ document.body.dataset.screen='kitchen';
+ $('lobby').hidden=true;
+ $('kitchen-screen').scrollTop=0;
+ homeOpen=false;
+ syncMusic();
+ if(navScreen!=='kitchen')navPush('kitchen',id);
+}
 // History-backed navigation: the system back key / swipe returns to the
 // previous screen instead of closing the minitool. Levels: home, kitchen,
 // collection. The modal is an overlay; going back from it returns to the
 // screen underneath. All state changes flow through popstate so the
 // in-page screen and the history entry can never disagree for long.
 var navDepth=0,navScreen='home',afterPop=null;
+// The browser would otherwise restore the hidden menu's zero offset after popstate.
+try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
 try{history.replaceState({screen:'home',depth:0},'');}catch(e){}
 function navPush(screen,cityId){
  var entry={screen:screen,depth:navDepth+1};
@@ -477,8 +548,15 @@ function navRender(entry){
 }
 window.addEventListener('popstate',function(e){navRender(e.state);});
 function showHomeDirect(){
+ const returningFromKitchen=$('lobby').hidden;
  if(drag){st.gesture=null;drag=null;tool.visible=false;bowl.position.copy(bowlPos);}
- homeOpen=true;syncMusic();modalRefresh=null;stopMap();$('modal').hidden=true;$('modal-body').innerHTML='';$('modal-actions').innerHTML='';if(!$('collection-sheet').hidden)closeCollectionDirect();document.body.dataset.screen='home';$('lobby').hidden=false;cancelAnimationFrame(raf);raf=0;last=0;refreshLobby();document.title=tr('城市小食堂 · 选一座城，开一间食堂');window.scrollTo(0,0);$('lobby-title').focus();
+ homeOpen=true;syncMusic();modalRefresh=null;stopMap();$('modal').hidden=true;$('modal-body').innerHTML='';$('modal-actions').innerHTML='';if(!$('collection-sheet').hidden)closeCollectionDirect();document.body.dataset.screen='home';$('lobby').hidden=false;cancelAnimationFrame(raf);raf=0;last=0;refreshLobby();document.title=tr('城市小食堂 · 十八城烟火');
+ if(returningFromKitchen){
+  const entry=document.querySelector('.city-enter[data-city="'+city.id+'"]');
+  if(menuScroll>0 && entry)entry.focus();
+  else $('lobby-title').focus();
+  window.scrollTo(0,menuScroll);
+ }
 }
 function showHome(){
  if(navDepth>0){try{history.go(-navDepth);}catch(e){showHomeDirect();}}
@@ -493,14 +571,15 @@ function showKitchenDirect(cityId){
 }
 async function enterCity(id){
  if(booting||!playable.some(c=>c.id===id))return;
+ menuScroll=window.scrollY;
  if(hasSession&&!lost&&!resultOpen&&!s.completed&&city.id===id){resumeKitchen();return;}
  viewIndex=0;orbitYaw=0;orbitPitch=0;
- kitchenScreen();window.scrollTo(0,0);
+ kitchenScreen(id);window.scrollTo(0,0);
  if(hasSession&&!lost){switchCity(id);resize();return;}
  if(lost){$('loading').hidden=false;return;}
  booting=true;city=playable.find(c=>c.id===id);startCityOrder();$('loading').hidden=false;$('loading').textContent=f('load.kitchen',{city:tr(city.name)});await boot();booting=false;
 }
-function resumeKitchen(){if(!hasSession||lost)return;kitchenScreen();paused=false;resize();closeModal();window.scrollTo(0,0);}
+function resumeKitchen(){if(!hasSession||lost)return;if(!$('lobby').hidden)menuScroll=window.scrollY;kitchenScreen(city.id);paused=false;resize();closeModal();window.scrollTo(0,0);}
 function togglePause(){if(homeOpen||resultOpen||lost)return;paused=true;if(drag){st.gesture=null;drag=null;tool.visible=false;bowl.position.copy(bowlPos);}modal('灶火歇一会儿。','<p>制作进度和计时都已暂停。</p>',[['继续制作',()=>{paused=false;closeModal();},true],['返回首页',showHome]],'休息一下');dirty=true;}
 function updateClock(){ $('clock').textContent=s.order.limit?f('clock.remaining',{seconds:Math.max(0,Math.ceil((s.order.limit-s.elapsed)/1000))}):tr('练习单 · 不限时'); }
 function wake(){if(!renderer||!readyAt)return;if(!raf&&!document.hidden&&!lost)raf=requestAnimationFrame(frame);}
@@ -530,7 +609,14 @@ function fail(message){failureMessage=message;if(window.CanteenStartup)window.Ca
 function startOrderClock(){clearInterval(orderTimer);orderTick=performance.now();orderTimer=setInterval(()=>{const now=performance.now(),delta=now-orderTick;orderTick=now;if(document.hidden||lost||paused||homeOpen||resultOpen)return;s.elapsed+=Math.min(300,delta);updateClock();if(s.order.limit&&s.elapsed>=s.order.limit)finish(true);},250);}
 // Activate a deliberate finger tap immediately; suppress its delayed compatibility click.
 function bindTouchButtons(){let pending=null,recent=null;
- document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const b=e.target.closest('button');pending=b&&!b.disabled?{button:b,id:e.pointerId,x:e.clientX,y:e.clientY}:null;},true);
+ document.addEventListener('pointerdown',e=>{
+  // The simulator dispatches its own click after synthetic touch events.
+  // Only fast-track a physical tap, otherwise Next can skip the toppings step.
+  pending=null;
+  if(!e.isTrusted||e.pointerType!=='touch')return;
+  const button=e.target.closest('button');
+  if(button&&!button.disabled)pending={button,id:e.pointerId,x:e.clientX,y:e.clientY};
+ },true);
  document.addEventListener('pointercancel',()=>{pending=null;},true);
  document.addEventListener('pointerup',e=>{const p=pending;pending=null;if(!p||p.id!==e.pointerId||p.button.disabled||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)return;const r=p.button.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;e.preventDefault();recent={button:p.button,time:performance.now(),x:e.clientX,y:e.clientY};p.button.click();},true);
  document.addEventListener('click',e=>{if(e.isTrusted&&(e.pointerType==='touch'||e.detail>0)&&recent&&Math.hypot(e.clientX-recent.x,e.clientY-recent.y)<18&&performance.now()-recent.time<700){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -548,7 +634,23 @@ async function boot(){try{
   cancel:()=>{if(drag){st.gesture=null;drag=null;tool.visible=false;if(st.kind==='serve')bowl.position.copy(bowlPos);dirty=true;}},
   rotate:(dx,dy)=>{orbitYaw=Math.max(-.95,Math.min(.95,orbitYaw-dx*.006));orbitPitch=Math.max(-.55,Math.min(.55,orbitPitch-dy*.005));cameraView();wake();}
  });
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('图形上下文已中断，制作进度保留。恢复后可继续。');});canvas.addEventListener('webglcontextrestored',()=>{lost=false;syncMusic();last=0;$('loading').hidden=true;dirty=true;ui();wake();});
+ canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  fail('图形上下文已中断，制作进度保留。恢复后可继续。');
+  // Detach the old renderer's disposal listeners before Three.js restores its context.
+  // The scene keeps its CPU data and can upload it again on the next render.
+  releaseKitchenResources();
+ });
+ canvas.addEventListener('webglcontextrestored',()=>{
+  lost=false;
+  renderer.shadowMap.needsUpdate=true;
+  syncMusic();
+  last=0;
+  $('loading').hidden=true;
+  dirty=true;
+  ui();
+  wake();
+ });
  $('next').addEventListener('click',next);$('pause').addEventListener('click',togglePause);$('view').addEventListener('click',()=>{viewIndex=(viewIndex+1)%4;orbitYaw=0;orbitPitch=0;cameraView();if(readyAt)wake();});$('quality').addEventListener('click',()=>qualitySet(quality?0:1));
  const motionButton=$('motion');
  function updateMotionButton(){
@@ -562,35 +664,49 @@ async function boot(){try{
  hasSession=true;
  ui();syncFood();if(window.CanteenStartup)window.CanteenStartup.ready();$('loading').hidden=true;$('viewport').setAttribute('aria-busy','false');readyAt=performance.now();wake();
  // Read-only diagnostics for repeatable scene and input QA; no gameplay mutation hooks.
- window.Chengdu3D=Object.freeze({inspect:()=>({city:city.id,view:{yaw:orbitYaw,pitch:orbitPitch},music:kitchenSound.inspect(),revision:T.REVISION,webgl:renderer.capabilities.isWebGL2?2:1,mapReplay:mapController?mapController.inspect():null,step:st.kind,index:s.index,elapsed:s.elapsed,ready:K.ready(st),coverage:st.coverage,cuts:st.cuts,rolled:st.rolled,portions:st.portions,angle:st.angle,activeIngredient:st.active,amounts:{...s.amounts},heating:st.heating,heatPoint:st.heatPoint,history:s.history.map(r=>({...r,mismatches:r.mismatches.slice()})),paused,homeOpen,resultOpen,lost,quality,motionEnabled,atmosphere:atmosphere.inspect(),frames,renderTime,frameTimes:frameTimes.slice(),readyAt,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:{...renderer.info.memory},buffer:{width:canvas.width,height:canvas.height}}),project:(x,z,y=workingHeight(x,z))=>project(x,y,z)});
+ window.Chengdu3D=Object.freeze({inspect:()=>({city:city.id,view:{yaw:orbitYaw,pitch:orbitPitch},music:kitchenSound.inspect(),revision:T.REVISION,webgl:renderer.capabilities.isWebGL2?2:1,mapReplay:mapController?mapController.inspect():null,step:st.kind,count:st.count,index:s.index,elapsed:s.elapsed,ready:K.ready(st),coverage:st.coverage,cuts:st.cuts,rolled:st.rolled,portions:st.portions,angle:st.angle,activeIngredient:st.active,amounts:{...s.amounts},heating:st.heating,heatPoint:st.heatPoint,history:s.history.map(r=>({...r,mismatches:r.mismatches.slice()})),paused,homeOpen,resultOpen,lost,quality,motionEnabled,atmosphere:atmosphere.inspect(),frames,renderTime,frameTimes:frameTimes.slice(),readyAt,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:{...renderer.info.memory},buffer:{width:canvas.width,height:canvas.height}}),project:(x,z,y=workingHeight(x,z))=>project(x,y,z)});
  }catch(error){console.error(error);fail('初始化失败。请重新打开，或更换支持 WebGL 2 的浏览器。');}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('city-map-video')||$('city-map-live'))$('modal-actions').firstElementChild.click();else if($('modal').hidden)togglePause();}if(e.key==='Tab'&&!$('modal').hidden){const b=Array.from($('modal').querySelectorAll('video,input,button,summary'));if(e.shiftKey&&document.activeElement===b[0]){e.preventDefault();b[b.length-1].focus();}else if(!e.shiftKey&&document.activeElement===b[b.length-1]){e.preventDefault();b[0].focus();}}});
 $('home').addEventListener('click',e=>{e.preventDefault();showHome();});$('home-nav').addEventListener('click',showHome);
 document.querySelectorAll('[data-replay]').forEach(b=>b.addEventListener('click',()=>showMap(b.dataset.replay,showHome)));
 $('lobby-resume').addEventListener('click',resumeKitchen);
+const menuFilter=$('new-menu');
+function updateMenuFilter(){
+ const onlyNew=menuFilter.getAttribute('aria-pressed')==='true';
+ menuFilter.textContent=tr(onlyNew?'全部城市':'新开八城');
+ for(const c of playable){
+  document.querySelector('.city-'+c.id).hidden=onlyNew&&!specialtyKitchens[c.id];
+ }
+}
+menuFilter.addEventListener('click',()=>{
+ menuFilter.setAttribute('aria-pressed',String(menuFilter.getAttribute('aria-pressed')!=='true'));
+ updateMenuFilter();
+});
 bindTouchButtons();
 mapRewards.ready.then(()=>{
- document.querySelectorAll('[data-city]').forEach(b=>{
+ document.querySelectorAll('.city-enter[data-city]').forEach(b=>{
   b.addEventListener('click',()=>enterCity(b.dataset.city));
   b.disabled=false;
   const card=b.closest('.lobby-card');card.tabIndex=0;card.setAttribute('role','group');
   card.addEventListener('click',e=>{if(!e.target.closest('button'))enterCity(b.dataset.city);});
   card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();enterCity(b.dataset.city);}});
  });
+ menuFilter.disabled=false;
+ $('collection-open').disabled=false;
  refreshLobby();
- $('lobby-status').textContent=tr(playable.some(c=>mapRewards.status(c.id)==='read-error')?'部分城市进度读取失败，本次进度仅在当前页面保留。':'每城首次练习不限时');
  if(window.CanteenStartup)window.CanteenStartup.ready();
  const directCity=new URLSearchParams(location.search).get('city');
  if(playable.some(c=>c.id===directCity))enterCity(directCity);else showHome();
 });
 
 function refreshLocale(){
+ updateMenuFilter();
  for(const c of playable){const card=document.querySelector('.city-'+c.id);card.querySelector('h3').textContent=tr(c.dish);card.querySelector('.city-name').textContent=tr(c.name);card.querySelector('.city-enter').setAttribute('aria-label',f('city.enter',{city:tr(c.name),dish:tr(c.dish)}));card.querySelector('[data-replay]').setAttribute('aria-label',f('city.replay',{city:tr(c.name)}));}
- if(homeOpen)document.title=tr('城市小食堂 · 选一座城，开一间食堂');
+ if(homeOpen)document.title=tr('城市小食堂 · 十八城烟火');
  if(hasSession&&renderer&&!lost){kitchenLabels.forEach(paint=>paint());if(!homeOpen){ui();dirty=true;wake();}}
  $('quality').querySelector('.tool-value').textContent=tr(quality?'标准':'流畅');$('motion').querySelector('.tool-value').textContent=tr(motionEnabled?'开':'关');
  if(lost)$('loading').innerHTML=tr('暂时无法打开 3D 灶台')+'<small>'+tr(failureMessage)+'</small>';
  refreshLobby();if(!$('collection-sheet').hidden)openCollection(true);if(!$('modal').hidden&&modalRefresh)modalRefresh();
- $('lobby-status').textContent=tr(playable.some(c=>mapRewards.status(c.id)==='read-error')?'部分城市进度读取失败，本次进度仅在当前页面保留。':'每城首次练习不限时');
 }
 I.onChange(refreshLocale);refreshLocale();
+}

@@ -3,7 +3,8 @@ const path=require('node:path'),runtimeFS=require('node:fs');
 const playwrightPath=process.env.CANTEEN_PLAYWRIGHT||runtimeFS.readdirSync(runtimeRoot).map(name=>path.join(runtimeRoot,name,'bin/node_modules/playwright')).find(name=>runtimeFS.existsSync(name));
 const {chromium}=require(playwrightPath);
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const ids=process.env.CANTEEN_CITIES?process.env.CANTEEN_CITIES.split(','):['beijing','shanghai','guangzhou','chongqing','wuhan','chengdu','xian','changsha','zhangjiajie','hangzhou'];
+const {specialtyAction}=require('./specialty-actions.cjs');
+const ids=process.env.CANTEEN_CITIES?process.env.CANTEEN_CITIES.split(','):['beijing','shanghai','guangzhou','chongqing','wuhan','chengdu','xian','changsha','zhangjiajie','hangzhou','tianjin','harbin','kashgar','zibo','liuzhou','shantou','dali','haikou'];
 const low=process.env.CANTEEN_LOW==='1';
 const shotPrefix=low?'low-':'';
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CANTEEN_CHROMIUM||'C:/Users/home/AppData/Local/ms-playwright/chromium-1254/chrome-win64/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});let page;
@@ -21,7 +22,8 @@ try{
   await page.waitForFunction(()=>CanteenI18n.locale==='en');
   if(!low)await page.screenshot({path:'artifacts/'+id+'-en-start.png'});
   for(let stage=0;stage<meta.steps.length;stage++){
-   const snapshot=await info();const kind=snapshot.step;await page.evaluate(async()=>{await CanteenI18n.setLocale('zh-CN');await CanteenI18n.setLocale('en');});const switched=await info();for(const key of ['step','index','coverage','cuts','portions','angle'])assert.equal(switched[key],snapshot[key],id+' locale preserves '+key);assert.deepEqual(switched.amounts,snapshot.amounts);
+   const snapshot=await info();const kind=snapshot.step;await page.evaluate(async()=>{await CanteenI18n.setLocale('zh-CN');await CanteenI18n.setLocale('en');});const switched=await info();for(const key of ['step','index','coverage','cuts','portions','angle','count'])assert.equal(switched[key],snapshot[key],id+' locale preserves '+key);assert.deepEqual(switched.amounts,snapshot.amounts);
+   await specialtyAction(kind,stroke,info);
    if(kind==='spread'){
     const passes=[];
     for(let row=0;row<=8;row++){
@@ -34,12 +36,12 @@ try{
    }
    if(kind==='heat'){await page.locator('#stage-controls button').first().tap();await page.waitForFunction(()=>Chengdu3D.inspect().heatPoint>=.67);await page.locator('#stage-controls button').first().tap();}
    if(kind==='chop'){
-    const center=await page.evaluate(()=>Chengdu3D.project(0,.65,.24));
+    const center=await page.evaluate(()=>Chengdu3D.project(0,.65));
     const touch=async(type,x,y)=>cd.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
     await touch('touchStart',center.x,center.y);await touch('touchMove',center.x+22,center.y);await touch('touchEnd');
     assert.equal((await info()).cuts,0,id+' ignores a horizontal drag');
     await page.locator('#view').tap();
-    const cut=await page.evaluate(()=>Chengdu3D.project(0,.65,.24));
+    const cut=await page.evaluate(()=>Chengdu3D.project(0,.65));
     await touch('touchStart',cut.x,cut.y-11);
     for(let index=0;index<6;index++)await touch('touchMove',cut.x+(index%2)*3,cut.y+(index%2?-11:11));
     await touch('touchEnd');
@@ -51,7 +53,28 @@ try{
    if(kind==='season')for(const name of meta.addons.slice(0,2)){await page.locator('[data-ingredient="'+name+'"]').tap();await stroke([[-.5,.65],[-.25,.4],[0,.65],[.25,.8],[.5,.65]]);}
    if(kind==='stir'){const circle=[];for(let j=0;j<=125;j++){const a=j/125*Math.PI*4.7;circle.push([Math.cos(a)*.6,.65+Math.sin(a)*.85]);}await stroke(circle);}
    if(low){const current=await info();assert.ok(current.drawCalls<=50,id+' '+kind+' calls '+current.drawCalls);assert.ok(current.triangles<50000,id+' '+kind+' triangles '+current.triangles);}
-   if(kind==='serve'){if(!low)await page.screenshot({path:'artifacts/'+id+'-mobile-cooked.png'});await stroke([[0,.65],[1,.8],[2,1.05],[3.05,1.05]]);}else{assert.equal((await info()).ready,true,id+' '+kind+' ready');await page.locator('#next').tap();}
+   if(kind==='serve'){
+    if(!low)await page.screenshot({path:'artifacts/'+id+'-mobile-cooked.png'});
+    await stroke([[0,.65],[1,.8],[2,1.05],[3.05,1.05]]);
+   }else{
+    assert.equal((await info()).ready,true,id+' '+kind+' ready');
+    const next=page.locator('#next');
+    const expected=meta.steps[stage+1].kind;
+    if(expected==='season'){
+     // The device simulator sends a synthetic click after the touch pointer pair.
+     await next.evaluate(button=>{
+      const rect=button.getBoundingClientRect();
+      const point={bubbles:true,cancelable:true,clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2};
+      for(const type of ['pointerdown','pointerup']){
+       button.dispatchEvent(new PointerEvent(type,{...point,pointerId:1,pointerType:'touch'}));
+      }
+      button.dispatchEvent(new MouseEvent('click',point));
+     });
+    }else{
+     await next.tap();
+    }
+    assert.equal((await info()).step,expected,id+' one tap advances exactly one step');
+   }
   }
   const state=await info(),result=state.history[0];assert.ok(result&&result.score>=80,id+' score');assert.equal(result.accuracy,100,id+' ingredients');assert.equal(result.mismatches.length,0);
   await page.getByRole('button',{name:await page.evaluate(city=>CanteenI18n.format('map.view',{city:CanteenI18n.text(city)}),meta.name),exact:true}).tap();await page.waitForFunction(()=>{const m=Chengdu3D.inspect().mapReplay;return m&&m.time>0;});
@@ -71,6 +94,6 @@ try{
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(await page.evaluate(()=>CanteenI18n.missing()),[],id+' missing phrases');results.push({city:id,dish:meta.dish,result,samples,drawCalls:state.drawCalls,triangles:state.triangles});console.log('PASS',id,meta.dish,result.score);
  }
- assert.equal(saves.size,ids.length+1);await page.reload();await page.waitForFunction(()=>window.Chengdu3D);await page.locator('#home').tap();assert.equal(await page.getByRole('button',{name:/Replay the .* map/}).count(),ids.length);assert.equal(await page.locator('.lobby-card').count(),10);await page.screenshot({path:'artifacts/'+shotPrefix+'ten-cities-home.png',fullPage:true});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- fs.writeFileSync('artifacts/i18n-'+(low?'low-':'')+(ids.length===10?'ten':'new')+'-cities-qa.json',JSON.stringify({results,errors,external,persistedCities:saves.size-1,platformStorageStub:true},null,2));
+ assert.equal(saves.size,ids.length+1);await page.reload();await page.waitForFunction(()=>window.Chengdu3D);await page.locator('#home').tap();assert.equal(await page.getByRole('button',{name:/Replay the .* map/}).count(),ids.length);assert.equal(await page.locator('.lobby-card').count(),18);await page.screenshot({path:'artifacts/'+shotPrefix+'eighteen-cities-home.png',fullPage:true});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ fs.writeFileSync('artifacts/i18n-'+(low?'low-':'')+(ids.length===18?'eighteen':'new')+'-cities-qa.json',JSON.stringify({results,errors,external,persistedCities:saves.size-1,platformStorageStub:true},null,2));
 }catch(e){console.log(await page?.evaluate(()=>window.Chengdu3D?.inspect()).catch(()=>({})));if(page)await page.screenshot({path:'artifacts/seven-cities-failure.png',fullPage:true});throw e;}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,8 +1,9 @@
-const {chromium}=require('C:/Users/home/AppData/Local/OpenAI/Codex/runtimes/cua_node/5649c8f9b0cb6b03/bin/node_modules/playwright');
+const {chromium}=require(process.env.CANTEEN_PLAYWRIGHT || 'playwright');
+const {specialtyAction}=require('./specialty-actions.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const ids=['beijing','shanghai','guangzhou','chongqing','wuhan','chengdu','xian'];
+const ids=['beijing','shanghai','guangzhou','chongqing','wuhan','chengdu','xian','changsha','zhangjiajie','hangzhou','tianjin','harbin','kashgar','zibo','liuzhou','shantou','dali','haikou'];
 const low=process.env.CANTEEN_LOW==='1';
-(async()=>{const browser=await chromium.launch({executablePath:'C:/Users/home/AppData/Local/ms-playwright/chromium-1254/chrome-win64/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});let page;
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CANTEEN_CHROMIUM || 'C:/Users/home/AppData/Local/ms-playwright/chromium-1254/chrome-win64/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});let page;
 try{
  const saves=new Map(),errors=[],external=[],results=[];
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -17,6 +18,7 @@ try{
   if(!low)await page.screenshot({path:'artifacts/'+id+'-mobile-start.png'});
   for(let stage=0;stage<meta.steps.length;stage++){
    const kind=(await info()).step;
+   await specialtyAction(kind,stroke,info);
    if(kind==='spread'){
     const passes=[];
     for(let row=0;row<=8;row++){
@@ -29,12 +31,12 @@ try{
    }
    if(kind==='heat'){await page.locator('#stage-controls button').first().tap();await page.waitForFunction(()=>Chengdu3D.inspect().heatPoint>=.67);await page.locator('#stage-controls button').first().tap();}
    if(kind==='chop'){
-    const center=await page.evaluate(()=>Chengdu3D.project(0,.65,.24));
+    const center=await page.evaluate(()=>Chengdu3D.project(0,.65));
     const touch=async(type,x,y)=>cd.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
     await touch('touchStart',center.x,center.y);await touch('touchMove',center.x+22,center.y);await touch('touchEnd');
     assert.equal((await info()).cuts,0,id+' ignores a horizontal drag');
     await page.locator('#view').tap();
-    const cut=await page.evaluate(()=>Chengdu3D.project(0,.65,.24));
+    const cut=await page.evaluate(()=>Chengdu3D.project(0,.65));
     await touch('touchStart',cut.x,cut.y-11);
     for(let index=0;index<6;index++)await touch('touchMove',cut.x+(index%2)*3,cut.y+(index%2?-11:11));
     await touch('touchEnd');
@@ -66,6 +68,6 @@ try{
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);results.push({city:id,dish:meta.dish,result,samples,drawCalls:state.drawCalls,triangles:state.triangles});console.log('PASS',id,meta.dish,result.score);
  }
- assert.equal(saves.size,7);await page.reload();await page.waitForFunction(()=>window.Chengdu3D);await page.locator('#home').tap();assert.equal(await page.getByRole('button',{name:/重看.*城市地图动画/}).count(),7);await page.screenshot({path:'artifacts/seven-cities-home.png',fullPage:true});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- fs.writeFileSync('artifacts/seven-cities'+(low?'-webgl1':'')+'-qa.json',JSON.stringify({results,errors,external,persistedCities:saves.size,platformStorageStub:true},null,2));
-}catch(e){console.log(await page?.evaluate(()=>window.Chengdu3D?.inspect()).catch(()=>({})));if(page)await page.screenshot({path:'artifacts/seven-cities-failure.png',fullPage:true});throw e;}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
+ assert.equal(saves.size,ids.length);await page.reload();await page.waitForFunction(()=>window.Chengdu3D);await page.locator('#home').tap();assert.equal(await page.getByRole('button',{name:/重看.*城市地图动画/}).count(),ids.length);await page.screenshot({path:'artifacts/eighteen-cities-home.png',fullPage:true});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ fs.writeFileSync('artifacts/eighteen-cities'+(low?'-webgl1':'')+'-qa.json',JSON.stringify({results,errors,external,persistedCities:saves.size,platformStorageStub:true},null,2));
+}catch(e){console.log(await page?.evaluate(()=>window.Chengdu3D?.inspect()).catch(()=>({})));if(page)await page.screenshot({path:'artifacts/eighteen-cities-failure.png',fullPage:true});throw e;}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {qualifiesForMap,createMapRewards,mapFilms} from '../src/map-rewards.js';
 import {mapCities} from '../src/map-cities.js';
-assert.equal(Object.keys(mapFilms).length,10);
+assert.equal(Object.keys(mapFilms).length,18);
 assert.deepEqual(Object.keys(mapCities).sort(),Object.keys(mapFilms).sort());
 globalThis.__BROWSER_PREVIEW__=true;
 const good={score:80,accuracy:100,mismatches:[],timeout:false,earned:15};
@@ -16,6 +16,30 @@ let platformData='',writes=0;const platform={xhs:{launchOptions:{miniToolEnv:{bu
 store=createMapRewards({host:platform});await store.ready;store.recordOrder('xian',0,good);await store.whenSettled();assert.equal(writes,1);assert.equal(store.status('xian'),'saved');
 platform.xhs.miniTool.getStorage=async()=>{throw Error('Read failed');};store=createMapRewards({host:platform});await store.ready;store.recordOrder('xian',0,good);await store.whenSettled();assert.equal(writes,1);assert.equal(store.status('xian'),'read-error');
 console.log('PASS 80-point boundary, wrong ingredients, timeout, city isolation, reload, platform storage and failure preservation');
+
+for(const invalid of [undefined, false, 0, {}, 'bad json']){
+  platform.xhs.miniTool.getStorage=async()=>({errMsg:'getStorage:ok',data:invalid});
+  store=createMapRewards({host:platform});
+  await store.ready;
+  store.recordOrder('xian',0,good);
+  await store.whenSettled();
+  assert.equal(store.status('xian'),'read-error');
+  assert.equal(writes,1,'a malformed response must not allow overwriting an old save');
+}
+platform.xhs.launchOptions.miniToolEnv.buildVersion=[9550001];
+platform.xhs.miniTool.getStorage=async()=>({errMsg:'getStorage:ok',data:null});
+store=createMapRewards({host:platform});
+await store.ready;
+assert.equal(store.status('xian'),'session');
+platform.xhs.miniTool.getLaunchOptions=async()=>({miniToolEnv:{buildVersion:'9460000'}});
+platform.xhs.miniTool.setStorage=async()=>({errMsg:'setStorage:fail'});
+store=createMapRewards({host:platform});
+await store.ready;
+store.recordOrder('xian',0,good);
+await store.whenSettled();
+assert.equal(store.status('xian'),'save-error');
+assert.equal(store.has('xian'),true);
+console.log('PASS invalid storage responses, async client version and unconfirmed writes');
 
 // A settled practice order advances the city even when its ingredients do not unlock the map.
 const legacyKey='city-canteen.map.wuhan.v1';
@@ -46,3 +70,42 @@ await store.whenSettled();store=createMapRewards({browserPreview:true,host});awa
 for(const id of ['changsha','zhangjiajie','hangzhou']){assert.equal(store.has(id),true);assert.equal(store.orders(id).nextOrder,1);}
 assert.equal(store.orders('wuhan').nextOrder,1);
 console.log('PASS three new city map unlocks and save reload alongside legacy progress');
+const existing = ['beijing','shanghai','guangzhou','chengdu','chongqing','xian','wuhan','changsha','zhangjiajie','hangzhou'];
+const additions = ['tianjin','harbin','kashgar','zibo','liuzhou','shantou','dali','haikou'];
+const saved = new Map();
+existing.forEach((id, index) => {
+  const progress = {version:1, unlocked:index%2===0, nextOrder:index%4, roundEarned:(index%4)*18};
+  saved.set('city-canteen.map.'+id+'.v1', JSON.stringify(progress));
+});
+const original = new Map(saved);
+const upgradeHost = {xhs:{launchOptions:{miniToolEnv:{buildVersion:9550001}},miniTool:{
+  getStorage: async ({key}) => ({errMsg:'getStorage:ok', data:saved.get(key)||''}),
+  setStorage: async ({key,data}) => {
+    saved.set(key,data);
+    return {errMsg:'setStorage:ok'};
+  }
+}}};
+const upgraded = createMapRewards({host:upgradeHost});
+await upgraded.ready;
+for (const id of additions) {
+  assert.equal(upgraded.has(id), false);
+  assert.equal(upgraded.orders(id), undefined);
+  upgraded.recordOrder(id,0,good);
+}
+await upgraded.whenSettled();
+const restored = createMapRewards({host:upgradeHost});
+await restored.ready;
+for (const id of existing) {
+  const key = 'city-canteen.map.'+id+'.v1';
+  assert.equal(saved.get(key), original.get(key));
+  assert.deepEqual(restored.orders(id), JSON.parse(original.get(key)));
+}
+for (const id of additions) {
+  assert.deepEqual(restored.orders(id), {version:1, unlocked:true, nextOrder:1, roundEarned:15});
+}
+for (const config of Object.values(mapCities)) {
+  assert.equal(config.stops.length, 6);
+  assert.equal(new Set(config.stops.map(stop => stop.cn)).size, 6);
+  assert.ok(config.stops.every(stop => stop.en && Number.isFinite(stop.lon) && Number.isFinite(stop.lat)));
+}
+console.log('PASS ten-city saves survive eight independent unlocks and reload, 108 bilingual stops');
