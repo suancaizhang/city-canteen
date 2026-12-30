@@ -1,4 +1,13 @@
 {
+  "gesture.release": ["松手", "Release"],
+  "progress.sides": ["已按单放好 {count} / {total} 份", "Toppings added · {count} / {total}"],
+  "progress.extra": ["{ingredient}放多了，继续会影响得分", "Extra {ingredient} · This will lower your score"],
+  "progress.serve": ["拖动成品，放到右侧托盘上", "Drag your dish onto the tray on the right"],
+  "progress.circle": ["辣油已淋 {value}%", "Chili oil · {value}%"],
+  "progress.bottom": ["已折 1 / 2 · 再把下沿往上拖", "1 / 2 · Drag the bottom edge up"],
+  "progress.top": ["已折 1 / 2 · 再把上沿往下拖", "1 / 2 · Drag the top edge down"],
+  "progress.inward": ["从圆点起，顺着箭头往饼心拖", "Drag a marked edge toward the center"],
+  "progress.down": ["从上方圆点开始，沿箭头向下划", "Swipe down from the top dot"],
   "city.title": [
     "{city}小食堂 · {dish}",
     "{city} Canteen · {dish}"
@@ -27,6 +36,8 @@
     "不要：{items}",
     "Leave out: {items}"
   ],
+  "order.skip": ["确认不加配料 →", "Skip all toppings →"],
+  "progress.noToppings": ["还没加配料，跳过会影响得分", "No toppings yet · Skipping lowers the score"],
   "order.take": [
     "{ingredient} · 取一份",
     "{ingredient} · Add one"
@@ -120,17 +131,20 @@
     "Unfolding {city}…"
   ],
   "map.collected": [
-    "✦ {city}城市地图动画已解锁",
+    "{city}城市地图动画已解锁",
     "{city} map unlocked"
   ],
   "map.summary": [
-    "已收藏 {count} / {total} 座城市，重温你的烟火旅程。",
-    "Collected {count} / {total} city maps. Revisit your food journey."
+    "已收藏 {count} / {total} 座城市。",
+    "Collected {count} / {total} city maps."
   ],
   "map.viewLabel": [
     "查看{city}地图",
     "View {city} map"
   ],
+  "map.index": ["地标目录", "Stops"],
+  "map.tour": ["六处地标", "Six landmarks"],
+  "map.jump": ["去第 {n} 站 · {name}", "Go to stop {n} · {name}"],
   "map.time": [
     "{seconds} 秒，共 55 秒",
     "{seconds} seconds of 55 seconds"

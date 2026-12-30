@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "build": "node build-minitool.mjs && node build-seven-preview.mjs",
-    "test": "node build-minitool.mjs && node tests/map-rewards.mjs && node tests/i18n-preferences.mjs && node tests/minitool-static.mjs",
+    "test": "node build-minitool.mjs && node tests/specialty-gestures.mjs && node tests/map-rewards.mjs && node tests/i18n-preferences.mjs && node tests/minitool-static.mjs",
     "build:minitool": "node build-minitool.mjs",
     "audit:minitool": "node tests/minitool-static.mjs",
+    "test:touch": "node tests/specialty-touch.cjs",
     "test:mobile": "node tests/seven-cities.cjs",
     "test:maps": "node tests/city-maps.cjs",
     "test:i18n": "node build-minitool.mjs && node tests/i18n-preferences.mjs",

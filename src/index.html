@@ -8,16 +8,16 @@
 <div class="lobby-hero">
   <div class="hero-art" aria-hidden="true"></div>
   <span class="hero-airship" aria-hidden="true"></span>
-  <div class="hero-copy"><h1 id="lobby-title" tabindex="-1">今天，<br>去哪儿吃？</h1><p>亲手做一道城市招牌菜。</p></div>
+  <div class="hero-copy"><h1 id="lobby-title" tabindex="-1">今天，<br>去哪儿吃？</h1><p>18 座城，等你来掌勺。</p></div>
 </div>
 <button type="button" aria-label="继续刚才这一单" id="lobby-resume" class="lobby-resume" hidden>继续刚才这一单 <span>→</span></button>
 <div class="lobby-menu-heading">
   <div class="menu-description">
     <h2>城市菜单</h2>
-    <p id="lobby-status" class="lobby-status" role="status">正在准备菜单。若长时间未完成，请退出后重试。</p>
   </div>
   <button id="new-menu" type="button" aria-controls="city-menu" aria-pressed="false" disabled>新开八城</button>
   <button type="button" id="collection-open" class="lobby-collection" aria-haspopup="dialog" aria-controls="collection-sheet" aria-expanded="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2Zm6-2v14m6-12v14"/></svg><span>地图收藏</span><strong id="lobby-progress">0 <small>/ 18</small></strong></button>
+  <p id="lobby-status" class="lobby-status" role="status">正在准备菜单。若长时间未完成，请退出后重试。</p>
 </div>
 <div class="lobby-grid" id="city-menu">
   <article class="lobby-card city-beijing">
@@ -151,34 +151,36 @@
 </section>
 <div id="kitchen-screen">
 <header class="kitchen-bar">
- <a class="brand" href="#" id="home"><span class="seal" aria-hidden="true">食</span><span>城市小食堂<small>一城一味 · 成都篇</small></span></a>
+ <a class="brand" href="#" id="home" aria-label="首页"><span class="seal" aria-hidden="true">食</span><span>城市小食堂<small>一城一味 · 成都篇</small></span></a>
+ <div class="service-info"></div>
  <div class="view-tools" role="group" aria-label="灶台显示设置">
   <button id="view" type="button" data-control-icon="angle" title="切换三维视角">换角度</button>
-  <button id="motion" type="button" data-control-icon="motion" aria-pressed="true">动效<span class="tool-value">开</span></button>
-  <button id="quality" type="button" data-control-icon="quality">画质<span class="tool-value">标准</span></button>
+  <button id="motion" title="动效" type="button" data-control-icon="motion" aria-pressed="true"><span class="tool-text"><span class="tool-label">动效</span><span class="tool-value">开</span></span></button>
+  <button id="quality" type="button" data-control-icon="quality" title="画质"><span class="tool-text"><span class="tool-label">画质</span><span class="tool-value">标准</span></span></button>
  </div>
  <div class="header-right" role="group" aria-label="厨房操作">
   <button id="music" type="button" data-control-icon="sound" aria-label="开启音乐" title="开启音乐" aria-pressed="false"><span class="tool-caption">音乐</span></button>
   <button id="home-nav" type="button" data-control-icon="home" aria-label="首页" title="首页"><span class="tool-caption">首页</span></button>
-  <button id="pause" type="button" data-control-icon="pause">暂停</button>
+  <button id="pause" type="button" data-control-icon="pause" aria-label="暂停"><span class="tool-caption">暂停</span></button>
  </div>
 </header>
 
 <main>
+<div class="ticket"><div class="ticket-head"><span>当前订单</span><span class="ticket-place">成都</span><span class="mobile-dish">担担面</span><b id="order-number">01 / 04</b></div><h2>担担面 <span>一碗</span></h2><p id="customer">早起的街坊 · 第一单慢慢来</p><div id="wants"></div><p class="avoid" id="avoid"></p><div class="ticket-foot"><span id="clock">练习单 · 不限时</span></div></div>
 <section class="kitchen"><div class="scene-heading"><div><span class="eyebrow">CHENGDU / 巷口担担面</span><h1>玉林巷口，烟火正暖。</h1></div><span class="chapter">壹 · 成都</span></div>
 <p class="view-gesture-hint">单指做菜 · 双指拖动换角度</p><div id="viewport" aria-label="可操作的三维厨房" aria-busy="true"><div id="loading" role="status">等待启动成都灶台…<small>如果一直停在此处，脚本可能未执行。请用完整浏览器打开，文件预览可能仅展示静态内容。</small></div><div id="scene-tip">按住碗内拖动，刷开碗底酱</div></div>
 <div class="scene-footer"><span>手作一碗 · 热气腾腾</span><span>拖动食物操作 / 点「换个角度」查看立体场景</span></div></section>
-<aside><div class="ticket"><div class="ticket-head"><span>当前订单</span><span class="mobile-dish">担担面</span><b id="order-number">01 / 04</b></div><h2>担担面 <span>一碗</span></h2><p id="customer">早起的街坊 · 第一单慢慢来</p><div id="wants"></div><p class="avoid" id="avoid"></p><div class="ticket-foot"><span id="clock">练习单 · 不限时</span></div></div>
-<div class="instruction"><div class="step-heading"><span class="eyebrow" id="step-number">STEP 01 / 06</span><span id="step-dots"></span></div><h2 id="step-title">调好碗底</h2><p id="hint">先取一勺酱，再按住碗内来回刷开。</p><div id="stage-controls"></div><div class="progress"><i id="progress"></i></div><p id="feedback" role="status">准备好后就开工吧。</p><button class="primary" id="next" disabled>准备灶台中…</button></div>
+<aside>
+<div class="instruction"><div class="step-heading"><span class="eyebrow" id="step-number">STEP 01 / 06</span><span id="step-dots" aria-hidden="true"></span></div><h2 id="step-title">调好碗底</h2><p id="hint">先取一勺酱，再按住碗内来回刷开。</p><div id="stage-controls"></div><div class="progress"><i id="progress"></i></div><p id="feedback" role="status">准备好后就开工吧。</p><button class="primary" id="next" disabled>准备灶台中…</button></div>
 <div class="recipe-note"><span>巷口手记</span><p>碗底有味，面条有劲。<br>臊子要香，红油要亮。</p><b>慢慢做，巴适得很。</b></div></aside>
 </main><footer>中国胃 · 城市小食堂 <span>成都 3D 试玩版</span></footer>
 </div>
 <div id="modal" class="modal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="locale-toolbar"><p class="locale-status" data-locale-status role="status" aria-live="polite"></p><div class="locale-controls" role="group" aria-label="选择语言"><button type="button" data-set-locale="zh-CN" lang="zh-CN" aria-pressed="true">中文</button><button type="button" data-set-locale="en" lang="en" aria-pressed="false">English</button></div></div><span class="eyebrow" id="modal-kicker">巷口回音</span><h2 id="modal-title"></h2><div id="modal-body"></div><div id="modal-actions"></div></section></div>
 <div id="collection-sheet" class="collection-sheet" hidden>
   <section class="collection-panel" role="dialog" aria-modal="true" aria-labelledby="collection-title" aria-describedby="collection-summary" tabindex="-1">
-    <div class="sheet-handle" aria-hidden="true"></div>
-    <div class="locale-toolbar"><p class="locale-status" data-locale-status role="status" aria-live="polite"></p><div class="locale-controls" role="group" aria-label="选择语言"><button type="button" data-set-locale="zh-CN" lang="zh-CN" aria-pressed="true">中文</button><button type="button" data-set-locale="en" lang="en" aria-pressed="false">English</button></div></div><div class="collection-heading"><h2 id="collection-title">我的地图收藏</h2><button type="button" id="collection-close" aria-label="关闭地图收藏">×</button></div>
-    <p id="collection-summary"></p><div id="collection-list" class="collection-list"></div>
+    <div class="collection-heading"><h2 id="collection-title">我的地图收藏</h2><div class="locale-toolbar"><p class="locale-status" data-locale-status role="status" aria-live="polite"></p><div class="locale-controls" role="group" aria-label="选择语言"><button type="button" data-set-locale="zh-CN" lang="zh-CN" aria-pressed="true">中文</button><button type="button" data-set-locale="en" lang="en" aria-pressed="false">English</button></div></div><button type="button" id="collection-close" aria-label="关闭地图收藏"><svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <p id="collection-summary"></p><div class="collection-tally" aria-hidden="true"></div>
+    <div id="collection-list" class="collection-list"></div>
   </section>
 </div>
 <noscript><div class="noscript">这间 3D 小食堂需要启用 JavaScript 才能开灶。<br><span lang="en">Enable JavaScript to open this 3D kitchen.</span></div></noscript>

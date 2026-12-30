@@ -1,18 +1,23 @@
 import {bindViewGesture} from './view-gesture.js';
+import {createCookingGuide,createReleaseCue} from './cooking-guide.js';
+import {makeWorktop} from './worktop.js';
 import * as T from 'three';
 import {controlIcon} from './control-icon.js';
 import {createScoreTrack,prepareMusic} from './instrumental.js';
 import {kitchenMusic} from './kitchen-music.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createAtmosphere} from './atmosphere.js';
-import {noodleGeometry, marbledMeat, meatMaterial} from './food-models.js';
+import {pottery,bakeCounter} from './stoneware.js';
+import {fitCounter} from './counter.js';
+import {stockPantry} from './pantry.js';
+import {makeVapour} from './atmosphere.js';
+import {buildChengdu} from './chengdu-kitchen.js';
+import {noodleGeometry} from './food-models.js';
 import {brushSegment,knifeStroke,surfaceHeight} from './prep-gestures.js';
 import {buildXian} from './xian.js';
 import {buildCityKitchen,cityDetails} from './city-scenes.js';
 import {addNewCities,newCityDetails} from './new-cities.js';
 import {buildNewCityKitchen} from './new-city-scenes.js';
 import {specialtyKitchens, buildSpecialtyKitchen} from './specialty-kitchen.js';
-import {actionTargets} from './shared/specialty-gestures.js';
+import {actionTargets,releaseTarget} from './shared/specialty-gestures.js';
 import {mapFilms,createMapRewards} from './map-rewards.js';
 import {initPlatformLayout} from './platform.js';
 import './shared/core.js';
@@ -24,6 +29,17 @@ if (window.CanteenI18n) startCanteen(window.CanteenI18n);
 function startCanteen(I) {
 const tr=I.text, f=I.format;
 const $=id=>document.getElementById(id),K=window.KitchenCore;
+const renderGuide=createCookingGuide($('viewport'));
+const releaseCue=createReleaseCue($('viewport'));
+const guidePoint=new T.Vector3();
+function refreshGuide(changedView=false){
+ const w=$('viewport').clientWidth,h=$('viewport').clientHeight;
+ renderGuide(st,s.food,(x,y,z)=>{
+  guidePoint.set(x,y,z).project(camera);
+  return [(guidePoint.x+1)*w/2,(1-guidePoint.y)*h/2];
+ },K.ready(st),changedView,st.kind==='season'?city.addons.map(tr):null,
+ ingredientX,st.fresh?city.addons.indexOf(st.active):-1,workingHeight(0,.65));
+}
 const mapRewards=createMapRewards({browserPreview:__BROWSER_PREVIEW__});
 if(!__BROWSER_PREVIEW__)initPlatformLayout();
 addNewCities(window.KitchenData);
@@ -31,25 +47,31 @@ Object.assign(cityDetails,newCityDetails);
 const playable=window.KitchenData.cities;
 const requestedCity=new URLSearchParams(location.search).get('city')||document.body.dataset.startCity||'chengdu';
 let city=playable.find(c=>c.id===requestedCity)||playable.find(c=>c.id==='chengdu');
-let s=K.session(city),st=K.stepState(city.steps[0].kind),paused=false,resultOpen=false,homeOpen=true,lost=false,xianVisual=null;
+let s=K.session(city),st=K.stepState(city.steps[0].kind),paused=false,resultOpen=false,homeOpen=true,lost=false,kitchenVisual=null;
 let orbitYaw=0,orbitPitch=0;
 let hasSession=false,booting=false,failureMessage='',menuScroll=0;
-const kitchenLabels=[];
 for(const button of document.querySelectorAll('.kitchen-bar [data-control-icon]')){
  button.insertAdjacentHTML('afterbegin',controlIcon(button.dataset.controlIcon));
+}
+$('lobby-music').innerHTML=controlIcon('sound');
+const seal=document.querySelector('.kitchen-bar .seal');
+seal.textContent='';seal.appendChild(document.querySelector('.lobby-sign').cloneNode(true));
+for(const label of document.querySelectorAll('.city-replay span')){
+ label.insertAdjacentHTML('afterbegin',controlIcon('map'));
 }
 const kitchenSound=kitchenMusic(createScoreTrack('kitchen'),$('music'),$('lobby-music'));
 kitchenSound.setActive(true);
 function syncMusic(){
  kitchenSound.setActive((homeOpen||(!paused&&!resultOpen&&!lost))&&!document.hidden&&$('modal').hidden);
 }
-let renderer,scene,camera,bowl,noodles,broth,sauce,crumbs,garnish,tool,steam,flame,water,guide;
-let simmeringNoodles;
+let renderer,scene,camera,bowl,tool,flame,guide;
+let simmeringNoodles, dishShade, dish;
+const paintings=new Set();
 let pendingPrepPaint=false;
 let raf=0,last=0,dirty=true,quality=1,viewIndex=0,drag=null,shaderFailed=false,orderTimer=0;
 let frames=0,slow=0,renderTime=0,uiTime=0,readyAt=0,frameTimes=[],orderTick=performance.now();
-let atmosphere,lastPaint=0,ambientDelta=0,motionEnabled=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const bowlPos=new T.Vector3(0,0,.65),servePos=new T.Vector3(3.05,0,1.05);
+let atmosphere,vapour,lastPaint=0,ambientDelta=0,motionEnabled=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bowlPos=new T.Vector3(0,0,.65),servePos=new T.Vector3(3.05,.074,1.05);
 const ray=new T.Raycaster(),pointer=new T.Vector2(),hit=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),-.77),dummy=new T.Object3D();
 const staticMeshes=[],pickables=[],mats=new Map();
 const mat=(color,roughness=.75,metalness=0)=>{const key=color+':'+roughness+':'+metalness;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness,metalness}));return mats.get(key);};
@@ -57,13 +79,6 @@ function mesh(geo,material,x,y,z,parent=scene,fixed=true){const m=new T.Mesh(geo
 function box(w,h,d,c,x,y,z,parent=scene,fixed=true){return mesh(new T.BoxGeometry(w,h,d),typeof c==='string'?mat(c):c,x,y,z,parent,fixed);}
 function cylinder(rt,rb,h,c,x,y,z,parent=scene,fixed=true){return mesh(new T.CylinderGeometry(rt,rb,h,32),typeof c==='string'?mat(c):c,x,y,z,parent,fixed);}
 function torus(r,t,c,x,y,z,parent=scene,fixed=true){const m=mesh(new T.TorusGeometry(r,t,6,48),typeof c==='string'?mat(c):c,x,y,z,parent,fixed);m.rotation.x=Math.PI/2;return m;}
-function label(text,x,y,z,width,height,bg='#e8e5cc',fg='#304f42',upright=false){
- const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
- const paint=()=>{I.paintLabel(ctx,text,512,128,48,bg,fg);tex.needsUpdate=true;};paint();kitchenLabels.push(paint);
- const m=mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:tex}),x,y,z,scene,false);if(!upright)m.rotation.x=-Math.PI/2;m.castShadow=false;m.userData.lowOptional=upright;m.visible=quality>0||!upright;return m;
-}
-function dish(parent,radius=1.15,height=.8,color='#efe9d3',fixed=true){const pts=[[0,.08],[.38,.08],[.43,.13],[.50,.2],[.70,.32],[.94,.60],[1,.77],[1,.8],[.95,.79],[.91,.62],[.65,.36],[.43,.25],[0,.25]].map(([r,y])=>new T.Vector2(r*radius,y*height/.8));const m=mesh(new T.LatheGeometry(pts,48),mat(color,.28),0,0,0,parent,fixed);torus(radius*.986,.025,mat('#385849',.3),0,height-.01,0,parent,fixed);return m;}
-function staticBatch(){scene.updateMatrixWorld(true);const batches=new Map();for(const m of staticMeshes){const key=m.material.uuid;if(!batches.has(key))batches.set(key,{mat:m.material,geos:[]});const g=m.geometry.clone().applyMatrix4(m.matrixWorld);batches.get(key).geos.push(g);m.removeFromParent();m.geometry.dispose();}for(const {mat:material,geos} of batches.values()){const merged=mergeGeometries(geos,false);const m=new T.Mesh(merged,material);m.castShadow=true;m.receiveShadow=true;scene.add(m);geos.forEach(g=>g.dispose());}staticMeshes.length=0;}
 function makeNoodles(parent,x,y,z,radius=1,count=24,fixed=false){
  const material=new T.MeshStandardMaterial({color:'#e5bf7d',roughness:.39,vertexColors:true});
  const inPot=parent===scene&&x===-3;
@@ -74,99 +89,155 @@ function makeNoodles(parent,x,y,z,radius=1,count=24,fixed=false){
 function instances(geometry,material,count,parent){const m=new T.InstancedMesh(geometry,material,count);m.count=0;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;parent.add(m);return m;}
 function setInstance(m,i,x,y,z,sx,sy,sz,rotation=0){dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(0,rotation,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);}
 function pickVolume(name,x,y,z,w,h,d){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({visible:false}));m.position.set(x,y,z);m.userData.target=name;m.updateMatrixWorld();pickables.push(m);}
-function dressIngredientBowls() {
- const leaf = new T.SphereGeometry(1, 7, 4).toNonIndexed();
- const ingredientMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.48});
- const seed = new T.IcosahedronGeometry(1, 0);
- city.addons.forEach((name, slot) => {
-  const greens = /葱|菜|瓜|青椒/.test(name);
-  const liquid = /油|汁|酱/.test(name);
-  const colors = greens ? ['#4e7938','#86a950'] : liquid ? ['#a55024','#b96730'] : ['#ba8854','#e1be83'];
-  const count = liquid ? 12 : 32;
-  for (let index = 0; index < count; index++) {
-   const angle = index * 2.39996;
-   const radius = .34 * Math.sqrt(index / count);
-   const geometry=(greens?leaf:seed).clone();
-   const color=new T.Color(colors[index%2]);
-   const tint=new T.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count*3),3);
-   for(let vertex=0;vertex<tint.count;vertex++) tint.setXYZ(vertex,color.r,color.g,color.b);
-   geometry.setAttribute('color',tint);
-   const bit = mesh(geometry, ingredientMaterial,
-    -.9 + slot * 1.48 + Math.cos(angle) * radius, .285 + .07 * (1 - radius / .34), -1.57 + Math.sin(angle) * radius);
-   bit.scale.set(greens ? .082 : .049, liquid ? .014 : .04, .039);
-   bit.rotation.set(.3, angle, greens ? .45 : .12);
-  }
- });
- leaf.dispose();
- seed.dispose();
-}
+function ingredientX(slot){return (specialtyKitchens[city.id]?-1.48:-.9)+slot*1.48;}
 function buildScene(){
  simmeringNoodles=null;
- scene=new T.Scene();scene.background=new T.Color('#e8e1cf');
+ scene=new T.Scene();scene.background=new T.Color('#c6d5bf');
+ dishShade=makeWorktop(scene,ingredientX,city.id);
+ dish=pottery(city.id,mesh);
  camera=new T.PerspectiveCamera(38,1,.1,80);
- dressIngredientBowls();
- scene.add(new T.HemisphereLight('#fff4d9','#6c806a',1.45));
- const sun=new T.DirectionalLight('#fff0d3',3.3);sun.position.set(-3,9,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:.5,far:25});sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;scene.add(sun);
- const fill=new T.DirectionalLight('#bcd9e0',.8);fill.position.set(5,4,-3);scene.add(fill);
- if(city.id!=='chengdu'){
-   const helpers={scene,mesh,box,cylinder,torus,label,mat,instances,setInstance,makeNoodles,dish};
-   if (specialtyKitchens[city.id]) xianVisual = buildSpecialtyKitchen(city, helpers);
-   else if (city.id === 'xian') xianVisual = buildXian(helpers);
-   else if (newCityDetails[city.id]) xianVisual = buildNewCityKitchen(city, helpers);
-   else xianVisual = buildCityKitchen(city, helpers);
-   ({bowl,tool,guide,flame,atmosphere}=xianVisual);steam=new T.Group();water=new T.Object3D();staticBatch();
-   pickVolume('pot',-3,.65,-.7,2.2,1.2,2);pickVolume('meat',-3,.25,1.5,1.6,.6,1.5);pickVolume('bowl',0,.4,.65,2.5,.8,2.5);pickVolume('serve',3.05,.12,1.05,2.15,.24,2.1);
-   city.addons.forEach((name,i)=>pickVolume(name,-.9+i*1.48,.2,-1.57,1.05,.4,1.05));return;
- }
- box(10,.3,6,'#a88156',0,-.2,0);box(10,.15,.18,'#765339',0,-.32,3);
- for(let i=0;i<11;i++)box(.012,.006,5.9,'#957046',-4.6+i*.9,-.044,0);
- box(10,1.8,.16,'#658071',0,.75,-3);
- for(let x=-4.9;x<5;x+=.8)box(.012,1.7,.02,'#8fa18a',x,.72,-2.9);
- for(let y=.2;y<1.6;y+=.5)box(9.9,.012,.02,'#8fa18a',0,y,-2.9);
- box(5.1,1.25,.15,'#304b3e',0,1.88,-2.88);label('巷 口 担 担 面',0,2.04,-2.78,4.5,.7,'#304b3e','#f0dfb3',true);
- // Stove, open pot, water and a separate mesh of noodles in the pot.
- box(2.25,.26,1.9,'#3e5148',-3,.1,-.7);cylinder(.83,.83,.08,'#242d2a',-3,.28,-.7);
- flame=torus(.66,.055,mat('#d7883a',.6),-3,.34,-.7,scene,false);flame.visible=false;
- const pot=new T.Group();pot.position.set(-3,.39,-.7);scene.add(pot);mesh(new T.LatheGeometry([[0,0],[.72,0],[.87,.12],[.91,.71],[.86,.71],[.82,.16],[.69,.08],[0,.08]].map(p=>new T.Vector2(...p)),40),mat('#89988e',.35,.6),0,0,0,pot);torus(.888,.028,mat('#c0c8b9',.28,.65),0,.71,0,pot);
- box(.38,.12,.14,'#334238',-4,.8,-.7);box(.38,.12,.14,'#334238',-2,.8,-.7);
- water=cylinder(.79,.79,.025,mat('#bcba86',.2),-3,.93,-.7,scene,false);makeNoodles(scene,-3,.96,-.7,.65,12,true);
- label('煮面锅',-3,.3,.35,1.2,.32,'#3e5148','#f0dfb3');
- // Prep board and meat tray.
- box(1.7,.12,1.6,'#baa277',-3,.03,1.65);
- const meatDish=new T.Group();meatDish.position.set(-3,.1,1.5);scene.add(meatDish);dish(meatDish,.66,.3,'#e2dbc1');
- const meatSource=instances(marbledMeat(.07,false,0),meatMaterial(),60,scene);meatSource.count=60;
- for(let i=0;i<60;i++){const a=i*2.399,r=.5*Math.sqrt(i/60);setInstance(meatSource,i,-3+Math.cos(a)*r,.36+(i%3)*.025,1.5+Math.sin(a)*r,1.3,1,1,i);}meatSource.instanceMatrix.needsUpdate=true;
- label('臊子 · 拖入碗中',-3,.11,2.45,1.5,.28,'#baa277','#4e4830');
- // Three ingredient bowls, all modeled with a real interior.
- const colors=['#9a3522','#477f3c','#736038'];city.addons.forEach((name,i)=>{const x=-.9+i*1.48,g=new T.Group();g.position.set(x,.01,-1.57);scene.add(g);dish(g,.5,.34,'#e7ddc0');cylinder(.41,.4,.05,mat(colors[i],i===0?.18:.9),x,.25,-1.57);label(name,x,.015,-.93,.85,.28);});
- // Bamboo chopsticks and red oil jar.
- for(let i=0;i<2;i++){const m=box(.065,.065,1.65,'#745735',1.72+i*.16,.04,.6);m.rotation.y=-.17;}
- cylinder(.3,.34,.5,'#6d4631',4,.2,-1.7);cylinder(.23,.28,.12,'#cfae75',4,.52,-1.7);
- // Serving tray and little counter sign.
- box(2.1,.1,2,'#456552',3.05,.02,1.05);for(const x of [2.02,4.08])box(.07,.15,2,'#34513f',x,.11,1.05);for(const z of [.06,2.04])box(2.1,.15,.07,'#34513f',3.05,.11,z);
- label('出 餐 区',3.05,.09,1.25,1.6,.4,'#456552','#e6dfbd');label('请慢用',3.05,.09,.6,1,.25,'#456552','#b9c7a8');
- // Main bowl: double-walled lathe geometry, foot ring, porcelain rim.
- bowl=new T.Group();bowl.position.copy(bowlPos);scene.add(bowl);dish(bowl,1.2,.8,'#f2ead2',false);torus(.48,.045,'#e2d7b5',0,.1,0,bowl,false);
- broth=cylinder(.93,.91,.024,mat('#9f4727',.24),0,.57,0,bowl,false);broth.visible=false;
- noodles=makeNoodles(bowl,0,.65,0,.96,28,false);noodles.visible=false;
- sauce=instances(new T.SphereGeometry(1,6,3),mat('#9e4827',.28),900,bowl);
- sauce.castShadow=false;
- crumbs=instances(marbledMeat(1,false,0),meatMaterial(),60,bowl);
- garnish=instances(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:.7}),360,bowl);
- tool=new T.Group();scene.add(tool);const ladle=new T.Group(),sticks=new T.Group();tool.add(ladle,sticks);tool.userData={ladle,sticks};cylinder(.055,.045,1.35,'#b58c50',0,.65,0,ladle,false);const spoon=mesh(new T.SphereGeometry(.2,12,6),mat('#b7b8a3',.3,.4),0,0,0,ladle,false);spoon.scale.set(1,.25,1.35);for(const x of [-.09,.09])cylinder(.028,.018,1.5,'#745735',x,.65,0,sticks,false);sticks.visible=false;tool.rotation.z=-.55;tool.visible=false;
- steam=instances(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:'#fff8df',transparent:true,opacity:.16,depthWrite:false}),9,scene);steam.castShadow=false;steam.visible=false;
- guide=torus(1.27,.025,mat('#e2b566',.5),0,.83,.65,scene,false);guide.castShadow=false;
- atmosphere=createAtmosphere({scene,mesh,box,cylinder,torus,label,mat});
- staticBatch();
- // Non-rendered physical hit volumes preserve correct picking at each object's height.
- pickVolume('pot',-3,.65,-.7,2.05,.95,1.9);pickVolume('meat',-3,.25,1.5,1.5,.5,1.5);pickVolume('bowl',0,.4,.65,2.4,.8,2.4);pickVolume('serve',3.05,.12,1.05,2.15,.24,2.1);
- city.addons.forEach((name,i)=>pickVolume(name,-.9+i*1.48,.2,-1.57,1.05,.4,1.05));
+ const helpers={scene,mesh,box,cylinder,torus,mat,instances,setInstance,makeNoodles,dish,ingredientX};
+ fitCounter(city,helpers,paintings,()=>{dirty=true;wake();});
+ stockPantry(city,helpers);
+ scene.add(new T.HemisphereLight('#fffaf0','#fadabc',1.34));
+ const sun=new T.DirectionalLight('#fff1dd',2.07);
+ sun.position.set(-2.95,8,-1.49);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ Object.assign(sun.shadow.camera,{left:-6.2,right:6.2,top:5,bottom:-5,near:.5,far:25});
+ sun.shadow.bias=-.00035;sun.shadow.normalBias=.022;sun.shadow.radius=3.35;
+ scene.add(sun);
+ const fill=new T.DirectionalLight('#dceffe',.78);fill.position.set(4,4,4);scene.add(fill);
+ if(city.id==='chengdu') kitchenVisual=buildChengdu(city,helpers);
+ else if (specialtyKitchens[city.id]) kitchenVisual=buildSpecialtyKitchen(city, helpers);
+ else if (city.id === 'xian') kitchenVisual=buildXian(helpers);
+ else if (newCityDetails[city.id]) kitchenVisual=buildNewCityKitchen(city, helpers);
+ else kitchenVisual=buildCityKitchen(city, helpers);
+ ({bowl,tool,guide,flame,atmosphere}=kitchenVisual);
+ vapour=makeVapour(helpers,city.id==='haikou'||city.id==='chengdu');
+ bakeCounter(scene,staticMeshes);
+ pickVolume('pot',-3,.65,-.7,2.2,1.2,2);
+ pickVolume('meat',-3,.25,1.5,1.6,.6,1.5);
+ pickVolume('bowl',0,.4,.65,2.5,.8,2.5);
+ pickVolume('serve',3.05,.12,1.05,2.15,.24,2.1);
+ city.addons.forEach((name,i)=>pickVolume(name,ingredientX(i),.2,-1.57,1.05,.4,1.05));
 }
-function cameraView(){const aspect=$('viewport').clientWidth/$('viewport').clientHeight;const distance=Math.max(10.2,10.6/aspect);const detail=actionTargets[st.kind]||['chop','roll','fold','stir','spread'].includes(st.kind);const views=[[0,.78,1],[.42,.9,.95],[-.42,.9,.95],[0,1.55,.62]];const prep=actionTargets[st.kind]||st.kind==='spread'||st.kind==='chop';const v=prep&&viewIndex===0?[0,1.06,.72]:views[viewIndex];camera.position.set(v[0]*distance,v[1]*distance,v[2]*distance);const heating=st.kind==='heat';if(detail||heating)camera.position.multiplyScalar(prep?.60:.72);if(heating)camera.position.x-=2;const focus=new T.Vector3(heating?-2:0,detail?.38:.35,detail?.65:0);const polar=new T.Spherical().setFromVector3(camera.position.clone().sub(focus));polar.theta+=orbitYaw;polar.phi=Math.max(.28,Math.min(1.25,polar.phi+orbitPitch));camera.position.copy(focus).add(new T.Vector3().setFromSpherical(polar));camera.lookAt(focus);camera.updateMatrixWorld();dirty=true;}
-function resize(){if(!renderer||document.body.dataset.screen==='home')return;const w=$('viewport').clientWidth,h=$('viewport').clientHeight,dpr=Math.min(devicePixelRatio||1,quality?1.5:1,Math.sqrt((quality?1800000:900000)/(w*h)));renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();cameraView();if(readyAt)wake();}
-function qualitySet(value){quality=value;scene.traverse(o=>{if(o.userData.lowOptional)o.visible=!!value;});renderer.shadowMap.enabled=!!value;renderer.shadowMap.needsUpdate=true;$('quality').querySelector('.tool-value').textContent=tr(value?'标准':'流畅');resize();}
+// Frame both ends of the hand-off, including the near lip of the tray. At
+// oblique angles, equal world-space padding gives very unequal screen space.
+// For each corner, x ± k*z bounds the permissible camera centre at distance d.
+function frameHandoff(focus,distance){
+ const vertical=Math.tan(camera.fov*Math.PI/360)*.912, horizontal=vertical*camera.aspect;
+ const q=camera.quaternion.clone().invert();
+ const p=new T.Vector3();
+ let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
+ function fit(x,y,z){
+  p.set(x,y,z).sub(focus).applyQuaternion(q);
+  l=Math.min(l,p.x-horizontal*p.z);r=Math.max(r,p.x+horizontal*p.z);
+  b=Math.min(b,p.y-vertical*p.z);t=Math.max(t,p.y+vertical*p.z);
+ }
+ for(let j=0;j<16;j++){
+  const a=j*Math.PI/8;
+  fit(1.285*Math.sin(a),.655,.65+1.285*Math.cos(a));
+  fit(1.207*Math.sin(a),0,.65+1.207*Math.cos(a));
+ }
+ for(const x of [1.874,4.226])for(const z of [-.01,2.11])fit(x,.158,z);
+ fit(4.06,.18,2.49);fit(2,.01,2.49);
+ const d=Math.max(distance,(r-l)/(2*horizontal),(t-b)/(2*vertical));
+ camera.translateX((r+l)*.5);
+ camera.translateY(Math.max(t-vertical*d,Math.min(0,b+vertical*d)));
+ camera.translateZ(d-distance);
+}
+function cameraView(){
+ // Frame the active surface, or both endpoints of a transfer. Use the
+ // shorter viewport axis to keep the gesture inside the canvas on phones.
+ const aspect=$('viewport').clientWidth/$('viewport').clientHeight||1;
+ const prep=actionTargets[st.kind]||['chop','spread','fold','stir','roll'].includes(st.kind);
+ const filling=st.kind==='fill', serving=st.kind==='serve', heating=st.kind==='heat';
+ const focus=heating?new T.Vector3(-2.92,.65,-.51):
+  filling?new T.Vector3(-1.36,.46,.89):serving?new T.Vector3(1.452,.38,.645-Math.max(0,Math.min(.65,1-aspect))*1.87):
+  new T.Vector3(0,st.kind==='squeeze'?.245:prep?workingHeight(0,.65)-.08:.48,prep ? .65 : -.18);
+ const span=prep?3.52:heating?4.46:serving?6.39:filling?5.95:5.32;
+ const height=Math.max(prep?3.02:heating?3.15:serving?3.75:filling?3.56:4.39,span/aspect);
+ const distance=height/(2*Math.tan(camera.fov*Math.PI/360));
+ const view=[[serving?-.365:0,prep ? .50 : serving ? .818 : .61],[.47,.93],[-.47,.93],[0,.3]][viewIndex];
+ const yaw=view[0]+orbitYaw;
+ // Lift an edge-on camera during service so the bowl never hides the drop zone.
+ const tilt=serving?1.12-.28*T.MathUtils.smoothstep(Math.abs(yaw),.91,1.42):1.12;
+ const pitch=Math.max(.25,Math.min(tilt,view[1]+orbitPitch));
+ const offset=new T.Spherical(distance,pitch,yaw);
+ camera.position.setFromSpherical(offset).add(focus);
+ camera.lookAt(focus);
+ if(serving)frameHandoff(focus,distance);
+ camera.updateMatrixWorld();
+ refreshGuide(true);
+ dirty=true;
+}
+const kitchenPage=document.querySelector('#kitchen-screen main');
+const ticket=kitchenPage.querySelector('.ticket');
+const instructions=kitchenPage.querySelector('aside');
+const actions=kitchenPage.querySelector('.instruction');
+const serviceInfo=document.querySelector('.service-info');
+const ticketTitle=ticket.querySelector('.ticket-head');
+const ticketTime=ticket.querySelector('.ticket-foot');
+let lastSurfaceWidth=0,lastSurfaceHeight=0;
+// In a short landscape WebView the ticket and instructions share one
+// scrollable column. Keep the worktop and the next button stationary.
+// The original DOM order is restored in portrait, including on Chrome 61.
+function arrangeKitchen(){
+ const split=getComputedStyle(kitchenPage).getPropertyValue('--split-pane').trim()==='1';
+ if(split===(ticket.parentElement===instructions))return;
+ if(split){
+  serviceInfo.appendChild(ticketTitle);
+  serviceInfo.appendChild(ticketTime);
+  instructions.insertBefore(ticket,actions);
+  kitchenPage.appendChild($('next'));
+ }else{
+  ticket.insertBefore(ticketTitle,ticket.firstChild);
+  ticket.appendChild(ticketTime);
+  kitchenPage.insertBefore(ticket,kitchenPage.firstChild);
+  actions.appendChild($('next'));
+ }
+ resetKitchenScroll();
+}
+function resize(){
+ if(!renderer||document.body.dataset.screen==='home')return;
+ arrangeKitchen();
+ const w=$('viewport').clientWidth,h=$('viewport').clientHeight;
+ if(!w||!h)return;
+ const dpr=Math.min(devicePixelRatio||1,quality?1.5:1,Math.sqrt((quality?1800000:900000)/(w*h)));
+ const scaleChanged=renderer.getPixelRatio()!==dpr;
+ if(scaleChanged)renderer.setPixelRatio(dpr);
+ if(w!==lastSurfaceWidth||h!==lastSurfaceHeight||scaleChanged||camera.aspect!==w/h){
+  lastSurfaceWidth=w;lastSurfaceHeight=h;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ }
+ cameraView();if(readyAt)wake();
+}
+function qualitySet(value){
+ const shadows=!!value;
+ const change=renderer.shadowMap.enabled!==shadows;
+ quality=value;
+ renderer.shadowMap.enabled=shadows;
+ renderer.shadowMap.needsUpdate=true;
+ // Three r160 can reuse the old receiving shader when the lights stay the
+ // same. Re-select it on a quality change or the last shadow will freeze.
+ const materials=new Set();
+ scene.traverse(object=>{
+  if(change&&object.receiveShadow&&object.material){
+   if(Array.isArray(object.material))object.material.forEach(m=>materials.add(m));
+   else materials.add(object.material);
+  }
+ });
+ materials.forEach(material=>{material.needsUpdate=true;});
+ $('quality').querySelector('.tool-value').textContent=tr(value?'标准':'流畅');
+ resize();
+}
 function project(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
 function workingHeight(x,z){
+ // Match the meat, including its fall in height as the fibres are pounded.
+ if(st.kind==='pound')return .48-.019*st.count;
+ // A hand approaches the paste at its thin outer edge.
+ if(st.kind==='squeeze')return .238;
+ if(st.kind==='fold')return city.id==='changsha'?.575:.239;
+ if(st.kind==='glaze'||st.kind==='wrap')return .64;
  if(st.kind==='chop'&&city.id==='harbin')return .605;
  if(st.kind==='chop'&&newCityDetails[city.id])return .24;
  if(st.kind==='spread'&&specialtyKitchens[city.id])return .62;
@@ -186,58 +257,100 @@ function point(e,rect=renderer.domElement.getBoundingClientRect()){
  return hit;
 }
 function pickName(){const hits=ray.intersectObjects(pickables,false);return hits.length?hits[0].object.userData.target:'';}
-function logical(p){return {x:180+p.x/1.03*100,y:145+(p.z-.65)/1.03*65};}
-function target(p){if(Math.hypot(p.x,p.z-.65)<1.25)return 'bowl';if(Math.hypot(p.x+3,p.z-1.5)<.9)return 'meat';if(Math.hypot(p.x+3,p.z+.7)<1.15)return 'pot';if(Math.abs(p.x-3.05)<1.2&&Math.abs(p.z-1.05)<1.15)return 'serve';for(let i=0;i<3;i++)if(Math.hypot(p.x-(-.9+i*1.48),p.z+1.57)<.65)return city.addons[i];return '';}
-const ingredientColors=[new T.Color('#ae3d20'),new T.Color('#5f943c'),new T.Color('#64602b')];
-function syncFood(){pendingPrepPaint=false;renderer.shadowMap.needsUpdate=true;if(xianVisual){xianVisual.update(s,st);dirty=true;return;}const oldSauce=sauce.count;sauce.count=s.food.traces.length;for(let i=Math.min(oldSauce,sauce.count);i<sauce.count;i++){const p=s.food.traces[i],x=(p.x-180)/100*1.03,z=(p.y-145)/65*1.03,height=surfaceHeight(city.id,false,x,z+.65);setInstance(sauce,i,x,height,z,.115,.023,.115,p.angle);}if(oldSauce!==sauce.count)sauce.instanceMatrix.needsUpdate=true;sauce.visible=!s.food.cooked;
- noodles.visible=broth.visible=s.food.cooked;const oldCrumbs=crumbs.count;crumbs.count=s.food.fillings.length*20;for(let i=Math.min(oldCrumbs,crumbs.count);i<crumbs.count;i++){const f=s.food.fillings[Math.floor(i/20)],a=i*2.399,r=.24*Math.sqrt(i%20/20);setInstance(crumbs,i,(f.x-180)/100*.6+Math.cos(a)*r,.93+(i%3)*.042,(f.y-145)/65*.6+Math.sin(a)*r,.095,.068,.073,a);}if(oldCrumbs!==crumbs.count)crumbs.instanceMatrix.needsUpdate=true;
- const oldGarnish=garnish.count;garnish.count=s.food.drops.length;for(let i=Math.min(oldGarnish,garnish.count);i<garnish.count;i++){const d=s.food.drops[i],oil=d.ingredient==='红油',green=d.ingredient==='葱花';setInstance(garnish,i,(d.x-180)/100*.91,.84+(i%3)*.012,(d.y-145)/65*.91,oil?.13:.075,oil?.009:.035,oil?.095:.05,i*2.399);garnish.setColorAt(i,ingredientColors[oil?0:green?1:2]);}if(oldGarnish!==garnish.count){garnish.instanceMatrix.needsUpdate=true;if(garnish.instanceColor)garnish.instanceColor.needsUpdate=true;}
- noodles.material.color.setRGB( .79, .54-.18*Math.min(1,s.food.mixed/12), .26-.11*Math.min(1,s.food.mixed/12));
- noodles.rotation.y=s.food.mixed*.18;crumbs.rotation.y=garnish.rotation.y=noodles.rotation.y;dirty=true;
+function logical(p){
+ // The remaining paste recedes slightly as each pair is pinched away.
+ const portions=st.kind==='squeeze'?st.count:0;
+ const x=p.x/(1-.07*portions);
+ return {x:180+x/1.03*100,y:145+(p.z-.65-portions*.218)/1.03*65};
+}
+function target(p){if(Math.hypot(p.x,p.z-.65)<1.25)return 'bowl';if(Math.hypot(p.x+3,p.z-1.5)<.9)return 'meat';if(Math.hypot(p.x+3,p.z+.7)<1.15)return 'pot';if(Math.abs(p.x-3.05)<1.2&&Math.abs(p.z-1.05)<1.15)return 'serve';for(let i=0;i<3;i++)if(Math.hypot(p.x-ingredientX(i),p.z+1.57)<.65)return city.addons[i];return '';}
+function syncFood(){
+ pendingPrepPaint=false;
+ renderer.shadowMap.needsUpdate=true;
+ kitchenVisual.update(s,st);
+ dirty=true;
 }
 const hints={spread:'先点「取一勺酱」，按住碗内来回刷开。酱用完可再取。',heat:'点左侧煮面锅开火；指针进入绿色区间，再点锅捞面。',fill:'按住左侧臊子碟，拖进面碗后松手。共舀三勺。',season:'点后排配料碟取一份，再按住面碗拖动撒开。照小票放。',stir:'按住碗里，沿碗画两整圈。顺时针或逆时针都可以。',serve:'按住面碗，拖到右侧绿色出餐托盘，松手交给街坊。'};
-const tips={spread:'取酱 → 在碗底来回刷开',heat:'点煮面锅开火 · 绿色区间再点一下捞面',fill:'左侧臊子碟 → 拖进面碗，共三勺',season:'点配料碟取料 → 在面碗上拖动撒开',stir:'按住面碗画两圈，把香味拌匀',serve:'把面碗拖到右侧绿色出餐区'};
 function control(text,fn,cls=''){const b=document.createElement('button');b.textContent=text;b.className=cls;b.addEventListener('click',fn);$('stage-controls').appendChild(b);return b;}
-function loadIngredient(name){K.load(st,name);if(st.kind==='spread')st.message='已备好，直接在食物上来回刷';updateProgress();wake();}
+function loadIngredient(name){st.confirmSkip=false;K.load(st,name);if(st.kind==='spread')st.message='已备好，直接在食物上来回刷';updateProgress();wake();}
 function heatAction(){if(st.kind!=='heat'||st.heatStopped||paused)return;if(!st.heating){st.heating=true;last=0;}else K.stopHeat(s,st);syncFood();ui();wake();}
 function ui(){
- cameraView();document.title=f('city.title',{city:tr(city.name),dish:tr(city.dish)});
+ if(document.body.dataset.step!==st.kind)resetKitchenScroll();
+ document.body.dataset.step=st.kind;
+ if(!drag){releaseCue();$('viewport').classList.remove('handling');}
+ document.title=f('city.title',{city:tr(city.name),dish:tr(city.dish)});
  document.querySelector('.brand small').textContent=f('city.chapter',{city:tr(city.name)});
  document.querySelector('.ticket h2').textContent=tr(city.dish);
  document.querySelector('.ticket-head span').textContent=tr('当前订单');
  document.querySelector('.ticket-head .mobile-dish').textContent=tr(city.dish);
+ document.querySelector('.ticket-head .ticket-place').textContent=tr(city.name);
  document.querySelector('.scene-heading h1').textContent=tr(cityDetails[city.id].heading);
  document.querySelector('.scene-heading .eyebrow').textContent=cityDetails[city.id].en+' / '+tr(city.sign);
  document.querySelector('.chapter').textContent=tr(city.name);document.querySelector('footer span').textContent=f('city.preview',{city:tr(city.name)});
  document.querySelector('.recipe-note p').innerHTML=tr(cityDetails[city.id].note);
  tool.userData.sticks.visible=['chop','roll'].includes(st.kind)||st.kind==='stir';tool.userData.ladle.visible=!tool.userData.sticks.visible;
+ $('next').classList.remove('pending');
+ $('progress').classList.remove('excess');
  $('order-number').textContent=String(s.index+1).padStart(2,'0')+' / 04';
  $('customer').textContent=tr(window.KitchenData.customers[s.index])+(s.order.limit?'':f('order.practice'));updateClock();
  $('wants').innerHTML=s.order.needs.map(n=>'<span>'+tr(n)+' × '+s.order.wants[n]+'</span>').join('');
+ ticketProgress();
  $('avoid').textContent=f('order.avoid',{items:s.order.avoid.map(tr).join(I.locale==='en'?', ':'、')});
- $('step-number').textContent='STEP 0'+(s.step+1)+' / '+String(city.steps.length).padStart(2,'0');$('step-dots').textContent=city.steps.map((_,i)=>i<=s.step?'●':'○').join('');
- $('step-title').textContent=tr(city.steps[s.step].title);$('hint').textContent=tr(city.id!=='chengdu'?city.steps[s.step].hint:hints[st.kind]);$('scene-tip').textContent=tr(city.id!=='chengdu'?city.steps[s.step].hint:tips[st.kind]);$('stage-controls').innerHTML='';
+ $('step-number').textContent='STEP 0'+(s.step+1)+' / '+String(city.steps.length).padStart(2,'0');$('step-dots').innerHTML=city.steps.map((_,i)=>'<i class="'+(i<s.step?'past':i===s.step?'now':'')+'"></i>').join('');
+ $('step-title').textContent=tr(city.steps[s.step].title);$('hint').textContent=tr(city.id!=='chengdu'?city.steps[s.step].hint:hints[st.kind]);$('stage-controls').innerHTML='';
  if(st.kind==='spread')control(tr(st.load?'重新取料':(cityDetails[city.id].load||'取一勺酱')),()=>loadIngredient());
  if(st.kind==='heat'){const words=cityDetails[city.id].heat||(city.id==='xian'?['开火烙馍','起馍出锅','已起馍']:['开火煮面','捞面出锅','已捞面']);control(tr(words[st.heatStopped?2:st.heating?1:0]),heatAction).disabled=st.heatStopped;}
- if(st.kind==='season')city.addons.forEach(n=>{const button=control(f('order.take',{ingredient:tr(n)}),()=>loadIngredient(n));button.dataset.ingredient=n;});
+ if(st.kind==='heat')$('stage-controls').firstElementChild.classList.toggle('active',st.heating);
+ if(st.kind==='season')city.addons.forEach(n=>{const button=control(tr(n),()=>loadIngredient(n));button.dataset.ingredient=n;button.setAttribute('aria-label',f('order.take',{ingredient:tr(n)}));});
  if(st.kind==='fill'){const b=control(tr(cityDetails[city.id].fillControl||(city.id==='xian'?'按住拖入三份腊汁肉':city.id==='chongqing'?'按住拖入三束面':city.id==='chengdu'?'按住这里，也能拖臊子入碗':'按住拖入三份肉馅')),()=>{});b.style.touchAction='none';b.addEventListener('pointerdown',e=>beginDrag(e,'meat'));}
  $('next').textContent=st.kind==='serve'?f('order.serve',{dish:tr(city.dish)}):tr('下一步 →');$('progress').parentElement.classList.toggle('heat',st.kind==='heat');$('progress').style.left='0';
- guide.scale.setScalar(1);guide.position.set(st.kind==='serve'?3.05:0,.83,st.kind==='serve'?1.05:.65);guide.visible=st.kind==='serve'||city.id==='chengdu';updateProgress();
- if(st.kind==='season'){$('hint').textContent=tr('照小票点配料取一份，再按住食物拖动撒开；每次取料计一份。');$('scene-tip').textContent=tr('点配料取一份 → 在食物上拖动撒开');}
- if(st.kind==='spread'){$('hint').textContent=tr(city.steps[s.step].hint);$('scene-tip').textContent=tr('直接按住食物来回刷，边缘也能刷到');}
- if(st.kind==='chop'&&!specialtyKitchens[city.id]){$('hint').textContent=tr('在食材上竖向短划，来回划也能连续切。');$('scene-tip').textContent=$('hint').textContent;}
- if(st.kind==='fold')$('scene-tip').textContent=tr(cityDetails[city.id].foldHint||'依次点中央面皮的六个金色折点，捏好包口');
- if(city.id==='xian'){guide.visible=st.kind==='serve';if(st.kind==='season'){$('hint').textContent=tr('点配料碟取一份，再在馍里拖动撒开。照小票放，份数别弄错。');$('scene-tip').textContent=tr('取一份配料 → 在馍里拖动撒开');}}
- if(specialtyKitchens[city.id] && st.kind==='serve')$('scene-tip').textContent=f('order.serve',{dish:tr(city.dish)});
- $('hint').hidden=$('hint').textContent===$('scene-tip').textContent;
+ const serving=st.kind==='serve';
+ guide.scale.setScalar(serving&&!specialtyKitchens[city.id] ? .7 : 1);
+ guide.position.set(serving?3.05:0,serving ? .16 : .83,serving?1.05:.65);
+ guide.visible=false;
+ updateProgress();
+ if(st.kind==='season')$('hint').textContent=tr('点配料取一份 → 在食物上拖动撒开');
+ if(st.kind==='chop'&&!specialtyKitchens[city.id])$('hint').textContent=tr('在食材上竖向短划，来回划也能连续切。');
+ if(st.kind==='fold')$('hint').textContent=tr(cityDetails[city.id].foldHint||'依次点中央面皮的六个金色折点，捏好包口');
+ if(serving)$('hint').textContent=f('progress.serve');
+ resize();
 }
-function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progress').style.width='3px';$('progress').style.left=Math.min(100,st.heatPoint/1.1*100)+'%';}else $('progress').style.width=Math.min(100,p*100)+'%';
+function ticketProgress(){
+ // Permission to proceed with a wrong order is separate from ticket progress.
+ let asked=0,added=0;
+ const labels=$('wants').children;
+ s.order.needs.forEach((name,i)=>{
+  const wanted=s.order.wants[name],amount=s.amounts[name]||0;
+  asked+=wanted;added+=Math.min(amount,wanted);
+  labels[i].classList.toggle('satisfied',amount===wanted);
+  labels[i].classList.toggle('excess',amount>wanted);
+ });
+ return {added,asked};
+}
+function updateToppings(){
+ const {added,asked}=ticketProgress();
+ const extra=city.addons.find(name=>(s.amounts[name]||0)>(s.order.wants[name]||0));
+ $('next').classList.toggle('pending',added!==asked||!!extra);
+ $('progress').classList.toggle('excess',!!extra);
+ $('progress').style.width=(100*added/asked)+'%';
+ for(const b of $('stage-controls').children){
+  const name=b.dataset.ingredient;
+  b.classList.toggle('selected',name===st.active&&st.fresh);
+  b.classList.toggle('seasoned',s.amounts[name]>0&&s.amounts[name]===s.order.wants[name]);
+ }
+ const skip=st.confirmSkip&&!added&&!extra;
+ $('next').textContent=skip?f('order.skip'):tr('下一步 →');
+ if(skip)return f('progress.noToppings');
+ if(extra)return f('progress.extra',{ingredient:tr(extra)});
+ if(st.fresh)return f('progress.ingredient',{ingredient:tr(st.active)});
+ return f('progress.sides',{count:added,total:asked});
+}
+function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progress').style.width='3px';$('progress').style.left=Math.min(100,st.heatPoint/1.1*100)+'%';}else if(st.kind!=='season')$('progress').style.width=Math.min(100,p*100)+'%';
  let message=st.message==='已抓起'+st.active+'，在食物上拖动撒开'?f('progress.ingredient',{ingredient:tr(st.active)}):tr(st.message||'');
  if(!message){
   if(st.kind==='spread')message=f('progress.spreadFull',{value:Math.round(p*100)});
   if(st.kind==='fill')message=f('progress.fill',{value:st.portions});
   if(st.kind==='stir')message=f('progress.mix',{value:Math.min(2,st.angle/Math.PI/2).toFixed(1)});
-  if(st.kind==='season')message=city.addons.map(n=>f('order.portions',{ingredient:tr(n),count:s.amounts[n]||0})).join(' · ');
   if(st.kind==='heat')message=st.heatStopped?f('progress.noodleHeat',{value:st.heatScore}):tr(st.heating?'看准绿色区间，及时捞面':'开火后等待指针进入绿色区间');
   if(st.kind==='serve')message=tr('碗和配料会一起跟着你的手移动');
  }
@@ -271,14 +384,21 @@ function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progres
   const target=actionTargets[st.kind];
   message=f('progress.actions',{count:st.count,total:target});
   if(st.kind==='pound'&&st.count<target)message=f(st.count%2?'progress.right':'progress.left',{count:st.count});
-  if(st.kind==='drizzle')message=Math.floor(p*100)+'%';
+  if(st.kind==='drizzle')message=f('progress.circle',{value:Math.floor(p*100)});
+  if(st.kind==='wrap'&&st.count===1)message=f(s.food.wrap[0]===0?'progress.bottom':'progress.top');
+  if(st.kind==='wrap'&&!st.count&&st.retry)message=f('progress.inward');
+  if(st.kind==='pour'&&!st.count&&st.retry)message=f('progress.down');
  }
+ if(st.kind==='season')message=updateToppings();
+ if(st.kind!=='heat')refreshGuide();
  $('feedback').textContent=message;$('next').disabled=!K.ready(st)||st.kind==='serve';
- if(st.kind==='season')for(const b of $('stage-controls').children)b.classList.toggle('selected',b.dataset.ingredient===st.active);
 }
 function beginDrag(e,forced){if(paused||resultOpen||homeOpen||lost||drag||e.button>0)return;const p=point(e);if(!p)return;const name=forced||pickName();
  if((st.kind==='chop'||st.kind==='spread')&&Math.hypot(p.x,p.z-.65)>1.58)return;
- if(actionTargets[st.kind]&&(K.ready(st)||Math.hypot(p.x,p.z-.65)>1.36))return;
+ if(actionTargets[st.kind]){
+  const radius=['wrap','pour','corners','split','drizzle','flip','toss','skewer'].includes(st.kind)?1.65:1.36;
+  if(K.ready(st)||Math.hypot(p.x,p.z-.65)>radius)return;
+ }
  if(['roll','fold'].includes(st.kind)&&name!=='bowl')return;
  if(st.kind==='heat'&&name==='pot'){heatAction();return;}
  if(st.kind==='season'&&city.addons.includes(name)){loadIngredient(name);return;}
@@ -286,7 +406,25 @@ function beginDrag(e,forced){if(paused||resultOpen||homeOpen||lost||drag||e.butt
  if(['season','stir','serve'].includes(st.kind)&&name!=='bowl')return;
  if(st.kind==='heat')return;
  if(st.kind==='season'&&!st.load){st.message='先点配料碟或按钮取一份，再来撒料';updateProgress();return;}
- e.preventDefault();drag={id:e.pointerId,element:e.currentTarget};e.currentTarget.setPointerCapture(e.pointerId);K.begin(s,st,st.kind==='fill'?{x:39,y:145}:logical(p));tool.visible=st.kind!=='serve'&&!actionTargets[st.kind];tool.position.copy(p);tool.position.y=p.y+.08;
+ e.preventDefault();
+ $('viewport').classList.add('handling');
+ releaseCue();
+ drag={id:e.pointerId,element:e.currentTarget};
+ // A second finger can arrive after the first stroke already changed the
+ // dish. Snapshot only the state that the current stroke can change.
+ if(['spread','season','chop','drizzle','glaze','flatten','stir'].includes(st.kind)){
+  const saved={...st};
+  if(st.brush)saved.brush=st.brush.map(cell=>({...cell}));
+  const {drops,traces,cuts,oilTrail,actions,mixed}=s.food;
+  drag.checkpoint={stage:saved,amounts:{...s.amounts},actions:{...actions},mixed,
+   drops:drops.length,traces:traces.length,cuts:cuts.length,oil:oilTrail.length};
+ }
+ if(!e.captured&&e.currentTarget.setPointerCapture)e.currentTarget.setPointerCapture(e.pointerId);
+ // The actual 3D pickup has already succeeded. The core receives the same
+ // anchor for a rim or a centre grab, even from an oblique camera.
+ if(st.kind==='serve')drag.grip={x:p.x,z:p.z-.65};
+ K.begin(s,st,st.kind==='fill'?{x:39,y:145}:st.kind==='serve'?{x:180,y:145}:logical(p));
+ tool.visible=st.kind!=='serve'&&!actionTargets[st.kind];tool.position.copy(p);tool.position.y=p.y+.08;
  if(st.kind==='chop'||st.kind==='spread'){
   drag.lastPoint={x:p.x,z:p.z};drag.lastScreen={clientX:e.clientX,clientY:e.clientY};
   drag.knifeThreshold=Math.max(8,Math.min(16,Math.abs(project(1,p.y,.65).x-project(0,p.y,.65).x)*.20));
@@ -322,6 +460,10 @@ function prepMove(event,p){
  if(changed)pendingPrepPaint=true;
  dirty=true;
 }
+function overTray(p){
+ return pickName()==='serve'||target(p)==='serve'||
+  target({x:p.x-drag.grip.x,z:p.z-drag.grip.z})==='serve';
+}
 function moveDrag(e){
  if(!drag||drag.id!==e.pointerId)return;
  e.preventDefault();
@@ -343,25 +485,67 @@ function moveDrag(e){
  const location=point(e);
  if(!location)return;
  if(st.kind==='serve'){
-  bowl.position.set(location.x,.12,location.z);
+  const onTray=overTray(location);
+  releaseCue(e,onTray,f('gesture.release'));
+  if(onTray)bowl.position.set(servePos.x,.16,servePos.z);
+  else bowl.position.set(location.x-drag.grip.x,.12,location.z-drag.grip.z);
   renderer.shadowMap.needsUpdate=true;
  }else{
   tool.position.set(location.x,.93,location.z);
-  K.move(s,st,logical(location));
+  const mark=logical(location);
+  K.move(s,st,mark);
+  if(actionTargets[st.kind] && !['pound','ice','egg'].includes(st.kind)){
+   const valid=releaseTarget(s.food,st,mark)>0||K.ready(st);
+   releaseCue(e,valid,f('gesture.release'));
+  }else if(st.kind==='fill'){
+   releaseCue(e,st.portions<3&&K.inFood(mark.x,mark.y),f('gesture.release'));
+  }
   syncFood();
  }
  updateProgress();dirty=true;wake();
 }
-function endDrag(e,cancelled=false){if(!drag||drag.id!==e.pointerId)return;const p=point(e);if(!cancelled&&p){if(st.kind==='chop'||st.kind==='spread'){prepMove(e,p);st.gesture=null;}else K.end(s,st,st.kind==='serve'&&target(p)==='serve'?{x:312,y:240}:logical(p));}else st.gesture=null;
- if(drag.element.hasPointerCapture(e.pointerId))drag.element.releasePointerCapture(e.pointerId);drag=null;tool.visible=false;
+function cancelStroke(){
+ releaseCue();
+ const checkpoint=drag&&drag.checkpoint;
+ if(checkpoint){
+  st=checkpoint.stage;
+  s.amounts=checkpoint.amounts;
+  s.food.mixed=checkpoint.mixed;
+  s.food.actions=checkpoint.actions;
+  s.food.drops.length=checkpoint.drops;
+  s.food.traces.length=checkpoint.traces;
+  s.food.cuts.length=checkpoint.cuts;
+  s.food.oilTrail.length=checkpoint.oil;
+ }
+ st.gesture=null;
+}
+function endDrag(e,cancelled=false){if(!drag||drag.id!==e.pointerId)return;releaseCue();const p=point(e);if(!cancelled&&p){if(st.kind==='chop'||st.kind==='spread'){prepMove(e,p);st.gesture=null;}else{const end=st.kind==='serve'?(overTray(p)?{x:312,y:240}:{x:180,y:145}):logical(p);K.end(s,st,end);st.retry=true;}}else cancelStroke();
+ $('viewport').classList.remove('handling');
+ if(drag.element.hasPointerCapture&&drag.element.hasPointerCapture(e.pointerId))drag.element.releasePointerCapture(e.pointerId);drag=null;tool.visible=false;
  bowl.position.copy(st.delivered?servePos:bowlPos);syncFood();updateProgress();if(st.delivered)finish(false);wake();
 }
-function next(){if(!K.ready(st)||st.kind==='serve'||paused||resultOpen)return;s.marks.push(K.stageScore(st));s.step++;st=K.stepState(city.steps[s.step].kind);syncFood();ui();wake();}
+function next(){
+ if(!K.ready(st)||st.kind==='serve'||paused||resultOpen||drag)return;
+ // A second tap on the previous step must not silently skip the order.
+ if(st.kind==='season'&&!st.confirmSkip&&!city.addons.some(n=>s.amounts[n])){
+  st.confirmSkip=true;updateProgress();return;
+ }
+ s.marks.push(K.stageScore(st));s.step++;st=K.stepState(city.steps[s.step].kind);syncFood();ui();wake();
+}
+function resetKitchenScroll(){
+ kitchenPage.scrollTop=0;instructions.scrollTop=0;
+ $('kitchen-screen').scrollTop=0;
+}
+let lastWindowWidth=innerWidth;
+function refitKitchen(){
+ if(lastWindowWidth!==innerWidth){resetKitchenScroll();lastWindowWidth=innerWidth;}
+ resize();
+}
 let modalReturn=null,mapController=null,mapLoading=null,modalRefresh=null;
 function loadMapReplay(){if(window.CanteenMapReplay)return Promise.resolve(window.CanteenMapReplay);if(mapLoading)return mapLoading;mapLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();mapLoading=null;reject(Error('地图加载超时'));},12000);script.src='./map-replay.js';script.onload=()=>{clearTimeout(timer);resolve(window.CanteenMapReplay);};script.onerror=()=>{clearTimeout(timer);script.remove();mapLoading=null;reject(Error('地图脚本未能加载'));};document.head.appendChild(script);});return mapLoading;}
 function stopMap(){if(mapController){mapController.destroy();mapController=null;}const v=$('city-map-video');if(v){v.pause();v.removeAttribute('src');v.load();}$('modal').querySelector('.modal-card').classList.remove('map-mode');}
 function modal(title,body,buttons,kicker='巷口回音'){
- stopMap();modalReturn=document.activeElement;modalRefresh=()=>modal(title,body,buttons,kicker);
+ stopMap();if($('modal').hidden)modalReturn=document.activeElement;modalRefresh=()=>modal(title,body,buttons,kicker);
  $('modal-title').textContent=tr(title);$('modal-kicker').textContent=tr(kicker);
  $('modal-body').innerHTML=I.html(body);$('modal-actions').innerHTML='';
  for(const [label,action,primary,icon=primary?'next':'home'] of buttons){
@@ -372,26 +556,104 @@ function modal(title,body,buttons,kicker='巷口回音'){
   const caption=document.createElement('span');caption.textContent=tr(label);button.appendChild(caption);
   button.addEventListener('click',action);$('modal-actions').appendChild(button);
  }
- $('modal').hidden=false;if(navScreen!=='modal')navPush('modal');syncMusic();$('modal-actions').firstElementChild.focus();
+ const panel=$('modal').querySelector('.modal-card');
+ panel.classList.toggle('has-order',!!panel.querySelector('.result-score'));
+ $('modal').hidden=false;
+ if(navScreen!=='modal')navPush('modal');
+ syncMusic();$('modal-actions').firstElementChild.focus();panel.scrollTop=0;
 }
 function closeModal(after){var wasOpen=!$('modal').hidden;modalRefresh=null;stopMap();$('modal').hidden=true;syncMusic();if(modalReturn&&modalReturn.isConnected)modalReturn.focus();last=0;orderTick=performance.now();wake();if(wasOpen&&navScreen==='modal'){if(after)afterPop=after;try{history.back();}catch(e){if(after)after();}}else if(after){after();}}
 function mapButtons(returnTo){return mapRewards.has(city.id)&&mapFilms[city.id]?[[f('map.view',{city:tr(city.name)}),()=>showMap(city.id,returnTo),false,'map']]:[];}
-function rewardNote(){return '<p class="reward-note">'+(mapRewards.has(city.id)?(mapFilms[city.id]?f('map.collected',{city:tr(city.name)}):tr('✦ 城市地图动画即将加入')):tr('解锁本城城市地图动画：任意一单 ≥ 80 分，且配料全对。'))+'</p>';}
+function rewardNote(){return '<p class="reward-note">'+controlIcon('map')+(mapRewards.has(city.id)?(mapFilms[city.id]?f('map.collected',{city:tr(city.name)}):tr('✦ 城市地图动画即将加入')):tr('解锁本城城市地图动画：任意一单 ≥ 80 分，且配料全对。'))+'</p>';}
 function showMap(id,returnTo=showHome){
  if(!mapRewards.has(id)||!mapFilms[id])return;if(kitchenSound.isEnabled())prepareMusic().catch(()=>{});
- modal(mapFilms[id].title,'<div id="city-map-live"><p role="status">'+f('map.loading',{city:tr(mapFilms[id].name)})+'</p></div><p class="map-save-status"></p>',[['返回小食堂',returnTo,false,'back']],'已解锁 · 城市地图动画');$('modal').querySelector('.modal-card').classList.add('map-mode');
+ modal(tr(mapFilms[id].name),'<div id="city-map-live"><p role="status">'+f('map.loading',{city:tr(mapFilms[id].name)})+'</p></div><p class="map-save-status"></p>',[['返回小食堂',returnTo,false,'back']],'已解锁 · 城市地图动画');$('modal').querySelector('.modal-card').classList.add('map-mode');
  const host=$('city-map-live');
- const refreshText=()=>{if(!host.isConnected)return;$('modal-kicker').textContent=tr('已解锁 · 城市地图动画');$('modal-actions').querySelector('span').textContent=tr('返回小食堂');$('modal-body').querySelector('.map-save-status').textContent=tr(mapRewards.status(id)==='saved'?'解锁进度已保存，可从首页重看。':'本次已解锁；存档暂不可用，关闭后可能需要重新解锁。');};
+ const refreshText=()=>{if(!host.isConnected)return;
+  $('modal-title').textContent=tr(mapFilms[id].name);
+  $('modal-body').querySelector('.map-save-status').classList.toggle('warn',mapRewards.status(id)!=='saved');
+  $('modal-kicker').textContent=tr('已解锁 · 城市地图动画');$('modal-actions').querySelector('span').textContent=tr('返回小食堂');$('modal-body').querySelector('.map-save-status').textContent=tr(mapRewards.status(id)==='saved'?'解锁进度已保存，可从首页重看。':'本次已解锁；存档暂不可用，关闭后可能需要重新解锁。');};
  modalRefresh=refreshText;loadMapReplay().then(api=>{if(host.isConnected)mapController=api.mount(host,id,kitchenSound.isEnabled(),createScoreTrack);}).catch(()=>{if(host.isConnected)host.textContent=tr('地图未能加载，请返回后重试。');});mapRewards.whenSettled().then(refreshText);
 }
-function finish(timeout){if(resultOpen)return;if(drag){st.gesture=null;drag=null;tool.visible=false;}s.marks.push(K.stageScore(st));const r=K.evaluate(s);r.mismatchDetails=city.addons.map(ingredient=>({ingredient,wanted:s.order.wants[ingredient]||0,actual:s.amounts[ingredient]||0})).filter(item=>item.wanted!==item.actual);if(timeout)Object.assign(r,{timeout:true,score:0,payment:0,earned:-r.cost});s.history.push(r);resultOpen=true;flame.visible=steam.visible=false;
- mapRewards.recordOrder(city.id,s.index,r);renderResult(r);dirty=true;
+let servedDish=null;
+// One extra view of the actual plated order. Use the existing render target
+// synchronously, then let the normal camera draw the kitchen behind the bill.
+// Only a small 2D thumbnail lives until the next order. Nothing is persisted.
+function platePortrait(){
+ if(!renderer||lost||!st.delivered)return null;
+ const {domElement:canvas}=renderer;
+ const width=Math.min(canvas.width,Math.floor(canvas.height*4/3));
+ const height=Math.floor(width*3/4);
+ if(width<120)return null;
+ const picture=document.createElement('canvas');
+ picture.width=Math.min(width,480);picture.height=Math.floor(picture.width*3/4);
+ const context=picture.getContext('2d');
+ if(!context)return null;
+ const snapshot=new T.PerspectiveCamera(30,canvas.width/canvas.height,.1,80);
+ const span=['guangzhou','shanghai','changsha','dali'].includes(city.id)?3.66:
+  ['chengdu','liuzhou','shantou','haikou','kashgar','wuhan','beijing'].includes(city.id)?3.26:3.45;
+ const d=span*(canvas.height/width)/(2*Math.tan(snapshot.fov*Math.PI/360));
+ const target=servePos.clone();
+ target.y+=city.art==='noodle'||['liuzhou','shantou','haikou'].includes(city.id)?.55:.265;
+ snapshot.position.setFromSpherical(new T.Spherical(d,.694,-.315)).add(target);
+ snapshot.lookAt(target);
+ const before=dishShade.position.clone(),opacity=dishShade.material.opacity;
+ try {
+  dishShade.position.set(servePos.x+.02,servePos.y+.004,servePos.z+.018);
+  dishShade.material.opacity=.85;
+  renderer.shadowMap.needsUpdate=true;
+  renderer.render(scene,snapshot);
+  context.drawImage(canvas,Math.floor((canvas.width-width)/2),Math.floor((canvas.height-height)/2),
+   width,height,0,0,picture.width,picture.height);
+  return picture.toDataURL('image/jpeg',.95);
+ }catch(e){
+  // The original postcard still works on a WebView that blocks canvas reads.
+  return null;
+ }finally{
+  dishShade.position.copy(before);dishShade.material.opacity=opacity;
+  dirty=true;
+ }
+}
+function finish(timeout){if(resultOpen)return;if(drag){cancelStroke();$('viewport').classList.remove('handling');drag=null;tool.visible=false;}s.marks.push(K.stageScore(st));const r=K.evaluate(s);r.mismatchDetails=city.addons.map(ingredient=>({ingredient,wanted:s.order.wants[ingredient]||0,actual:s.amounts[ingredient]||0})).filter(item=>item.wanted!==item.actual);if(timeout)Object.assign(r,{timeout:true,score:0,payment:0,earned:-r.cost});s.history.push(r);resultOpen=true;flame.visible=false;
+ mapRewards.recordOrder(city.id,s.index,r);
+ servedDish=timeout?null:platePortrait();
+ renderResult(r);dirty=true;
+}
+function postcard(cityId){
+ // Reuse the menu's local illustration and crop, without another image file.
+ const original=document.querySelector('.lobby-card.city-'+cityId+' .city-art i');
+ const crop=getComputedStyle(original);
+ const card=document.createElement('span');
+ card.className='postcard';card.setAttribute('aria-hidden','true');
+ card.style.backgroundImage=crop.backgroundImage;
+ card.style.backgroundPosition=crop.backgroundPosition;
+ card.style.backgroundSize=crop.backgroundSize;
+ return card;
 }
 function renderResult(r){
  const mood=r.timeout?'late':r.mismatches.length?'wrong':r.score>=85?'great':'okay';
  const feedback=I.locale==='en'&&!specialtyKitchens[city.id]?f('feedback.'+mood,{city:tr(city.name)}):K.feedback(city,r,s.index);
  const mismatch=I.locale==='zh-CN'?r.mismatches.join('，'):(r.mismatchDetails||[]).map(item=>f('result.mismatch',{ingredient:tr(item.ingredient),wanted:item.wanted,actual:item.actual,change:item.actual<item.wanted?'少放':'多放'})).join(I.locale==='en'?'; ':'，');
- modal(feedback,'<div class="result-score">'+r.score+'<small>'+tr('本单得分 / 100')+'</small></div><p>'+(r.mismatches.length?mismatch:tr('配料放得刚刚好。'))+'<br>'+f('result.details',r)+'<br>'+f('result.coins',r)+'</p>'+rewardNote(),[[s.index===3?'看看今日成绩':'接待下一位街坊',()=>{K.advance(s);resultOpen=false;if(s.completed){homeOpen=true;showClosed();}else{st=K.stepState(city.steps[0].kind);bowl.position.copy(bowlPos);syncFood();ui();closeModal();}},true],...mapButtons(()=>renderResult(r)),['返回首页',showHome]]);
+ const details='<div class="order-portrait"><div class="order-caption">'+
+  '<div class="result-score" aria-label="'+tr('本单得分 / 100')+'">'+r.score+'<small> / 100</small></div>'+
+  '<h3>'+tr(city.dish)+'</h3><p>'+tr(city.name)+' · '+$('order-number').textContent+'</p></div></div>'+
+  '<div class="receipt-lines"><p class="'+(r.mismatches.length?'mismatch':'matches')+'">'+
+  (r.mismatches.length?mismatch:tr('配料放得刚刚好。'))+'</p>'+
+  '<p>'+f('result.details',r)+'</p><p>'+f('result.coins',r)+'</p></div>'+rewardNote();
+ const another=()=>{
+  servedDish=null;K.advance(s);resultOpen=false;
+  if(s.completed){homeOpen=true;showClosed();}
+  else{st=K.stepState(city.steps[0].kind);bowl.position.copy(bowlPos);syncFood();ui();closeModal();}
+ };
+ modal(feedback,details,[[s.index===3?'看看今日成绩':'接待下一位街坊',another,true],...mapButtons(()=>renderResult(r)),['返回首页',showHome]]);
+ const card=postcard(city.id);
+ if(servedDish&&!r.timeout){
+  card.style.backgroundImage='url("'+servedDish+'")';
+  card.style.backgroundSize='cover';card.style.backgroundPosition='center';
+  card.dataset.plated='true';
+ }
+ if(r.score===100)card.dataset.stamp=I.locale==='en'?'A+':'满分';
+ $('modal-body').querySelector('.order-portrait').appendChild(card);
  const note=$('modal-body').querySelector('.reward-note');
  const id=city.id;
  mapRewards.whenSettled().then(()=>{
@@ -403,8 +665,15 @@ function renderResult(r){
  });
  modalRefresh=()=>renderResult(r);
 }
-function showClosed(){modal('今日收摊，辛苦啦。','<p>'+f('result.close',{coins:s.history.reduce((a,r)=>a+r.earned,s.carriedEarnings)})+'</p>',[[f('result.again',{city:tr(city.name)}),reset,true],...mapButtons(showHome),['返回首页',showHome]]);modalRefresh=showClosed;}
+function showClosed(){
+ // Only show individual scores for orders played in this session. Older
+ // saves carry the balance but contain no individual score history.
+ const slips=s.history.length===4?'<ol class="round-scores">'+s.history.map((r,i)=>
+  '<li><small>0'+(i+1)+'</small><strong>'+r.score+'</strong></li>').join('')+'</ol>':'';
+ modal('今日收摊，辛苦啦。',slips+'<p>'+f('result.close',{coins:s.history.reduce((a,r)=>a+r.earned,s.carriedEarnings)})+'</p>',[[f('result.again',{city:tr(city.name)}),reset,true],...mapButtons(showClosed),['返回首页',showHome]],city.name);modalRefresh=showClosed;
+}
 function startCityOrder(){
+ servedDish=null;
  const progress=mapRewards.orders(city.id);
  s=K.session(city);
  if(progress){
@@ -426,6 +695,8 @@ function resetKitchenView(){
  paused=resultOpen=homeOpen=false;drag=null;tool.visible=false;bowl.position.copy(bowlPos);syncFood();ui();closeModal();
 }
 function releaseKitchenResources(){
+ for(const image of paintings)image.onload=image.onerror=null;
+ paintings.clear();
  const geometries=new Set(),materials=new Set(),textures=new Set();
  scene.traverse(object=>{
   if(object.isInstancedMesh)object.dispose();
@@ -453,7 +724,7 @@ function switchCity(id){
  if(city.id===id){reset();return;}
  releaseKitchenResources();
  pickables.forEach(o=>{o.geometry.dispose();o.material.dispose();});
- pickables.length=0;staticMeshes.length=0;kitchenLabels.length=0;mats.clear();xianVisual=null;
+ pickables.length=0;staticMeshes.length=0;mats.clear();kitchenVisual=null;
  city=window.KitchenData.cities.find(c=>c.id===id);startCityOrder();buildScene();resize();renderer.shadowMap.needsUpdate=true;resetKitchenView();
 }
 function refreshLobby(){
@@ -470,24 +741,42 @@ function refreshLobby(){
  $('lobby-resume').hidden=!hasSession||resultOpen||s.completed||lost;
  if(!$('lobby-resume').hidden)$('lobby-resume').innerHTML=f('home.resume',{city:tr(city.name)})+'<span>→</span>';
 }
-let collectionReturn=null,collectionScroll=0,collectionBodyStyle='';
+let collectionReturn=null,collectionScroll=0,collectionBodyStyle='',albumOffset=0;
 function openCollection(refresh=false){
- const host=$('collection-list');host.textContent='';let count=0;
- for(const c of playable){
+ const host=$('collection-list');
+ const offset=refresh?host.scrollTop:albumOffset;
+ host.textContent='';let count=0;
+ const collected=playable.filter(c=>mapRewards.has(c.id));
+ for(const c of collected.concat(playable.filter(c=>!mapRewards.has(c.id)))){
   const row=document.createElement('div');row.className='collection-item';
   const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=tr(c.name);copy.appendChild(title);
   const note=document.createElement('small');const unlocked=mapRewards.has(c.id);if(unlocked)count++;
   row.classList.add(unlocked?'is-unlocked':'is-locked');row.dataset.city=c.id;row.dataset.mapState=unlocked?'unlocked':'locked';
-  const icon=document.createElement('span');icon.className='collection-state-icon';icon.setAttribute('aria-hidden','true');
-  icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(unlocked?'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>':'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>')+'</svg>';row.appendChild(icon);
-  note.textContent=tr(unlocked?'城市地图已收藏':'任意一单 ≥ 80 分，且配料全对');copy.appendChild(note);row.appendChild(copy);
-  if(unlocked){const button=document.createElement('button');button.type='button';button.textContent=tr('查看地图');button.setAttribute('aria-label',f('map.viewLabel',{city:tr(c.name)}));button.addEventListener('click',()=>{closeCollection(()=>showMap(c.id,()=>closeModal(()=>openCollection())));});row.appendChild(button);}
-  else {const state=document.createElement('span');state.className='collection-locked';state.textContent=tr('待解锁');row.appendChild(state);}
+  row.appendChild(postcard(c.id));
+  note.textContent=tr(c.dish);copy.appendChild(note);row.appendChild(copy);
+  if(unlocked){
+   const button=document.createElement('button');button.type='button';
+   button.innerHTML=controlIcon('play')+'<span>'+tr('查看地图')+'</span>';
+   button.setAttribute('aria-label',f('map.viewLabel',{city:tr(c.name)}));
+   button.addEventListener('click',()=>{
+    albumOffset=host.scrollTop;
+    closeCollection(()=>showMap(c.id,()=>closeModal(()=>openCollection())));
+   });
+   row.appendChild(button);
+  }else{
+   const state=document.createElement('span');state.className='collection-locked';
+   state.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>'+tr('待解锁');
+   row.appendChild(state);
+  }
   host.appendChild(row);
  }
  $('collection-summary').textContent=count?f('map.summary',{count,total:playable.length}):tr('还没有收藏地图。先选一道喜欢的菜，完成订单后解锁。');
- if(refresh)return;
+ if(count<playable.length)$('collection-summary').textContent+=' '+tr('任意一单 ≥ 80 分，且配料全对');
+ const rail=$('collection-sheet').querySelector('.collection-tally');
+ rail.innerHTML=playable.map((_,i)=>i<count?'<i class="collected"></i>':'<i></i>').join('');
+ if(refresh){host.scrollTop=offset;return;}
  openCollectionDirect();
+ host.scrollTop=offset;
  if(navScreen==='home')navPush('collection');
 }
 function openCollectionDirect(){
@@ -507,7 +796,7 @@ function closeCollection(after){
  if(navScreen==='collection'){if(after)afterPop=after;try{history.back();}catch(e){if(after)after();}}
  else if(after){after();}
 }
-$('collection-open').addEventListener('click',()=>openCollection());
+$('collection-open').addEventListener('click',()=>{albumOffset=0;openCollection();});
 $('collection-close').addEventListener('click',()=>closeCollection());
 $('collection-sheet').addEventListener('click',e=>{if(e.target===$('collection-sheet'))closeCollection();});
 document.addEventListener('keydown',e=>{
@@ -549,7 +838,7 @@ function navRender(entry){
 window.addEventListener('popstate',function(e){navRender(e.state);});
 function showHomeDirect(){
  const returningFromKitchen=$('lobby').hidden;
- if(drag){st.gesture=null;drag=null;tool.visible=false;bowl.position.copy(bowlPos);}
+ if(drag){cancelStroke();$('viewport').classList.remove('handling');drag=null;tool.visible=false;bowl.position.copy(bowlPos);}
  homeOpen=true;syncMusic();modalRefresh=null;stopMap();$('modal').hidden=true;$('modal-body').innerHTML='';$('modal-actions').innerHTML='';if(!$('collection-sheet').hidden)closeCollectionDirect();document.body.dataset.screen='home';$('lobby').hidden=false;cancelAnimationFrame(raf);raf=0;last=0;refreshLobby();document.title=tr('城市小食堂 · 十八城烟火');
  if(returningFromKitchen){
   const entry=document.querySelector('.city-enter[data-city="'+city.id+'"]');
@@ -580,26 +869,37 @@ async function enterCity(id){
  booting=true;city=playable.find(c=>c.id===id);startCityOrder();$('loading').hidden=false;$('loading').textContent=f('load.kitchen',{city:tr(city.name)});await boot();booting=false;
 }
 function resumeKitchen(){if(!hasSession||lost)return;if(!$('lobby').hidden)menuScroll=window.scrollY;kitchenScreen(city.id);paused=false;resize();closeModal();window.scrollTo(0,0);}
-function togglePause(){if(homeOpen||resultOpen||lost)return;paused=true;if(drag){st.gesture=null;drag=null;tool.visible=false;bowl.position.copy(bowlPos);}modal('灶火歇一会儿。','<p>制作进度和计时都已暂停。</p>',[['继续制作',()=>{paused=false;closeModal();},true],['返回首页',showHome]],'休息一下');dirty=true;}
-function updateClock(){ $('clock').textContent=s.order.limit?f('clock.remaining',{seconds:Math.max(0,Math.ceil((s.order.limit-s.elapsed)/1000))}):tr('练习单 · 不限时'); }
+function togglePause(){if(homeOpen||resultOpen||lost)return;paused=true;if(drag){cancelStroke();$('viewport').classList.remove('handling');drag=null;tool.visible=false;bowl.position.copy(bowlPos);}modal('灶火歇一会儿。','<p>制作进度和计时都已暂停。</p>',[['继续制作',()=>{paused=false;closeModal();},true],['返回首页',showHome]],'休息一下');dirty=true;}
+function updateClock(){
+ const seconds=Math.max(0,Math.ceil((s.order.limit-s.elapsed)/1000));
+ const label=s.order.limit?f('clock.remaining',{seconds}):tr('练习单 · 不限时');
+ if($('clock').textContent!==label)$('clock').textContent=label;
+ $('clock').classList.toggle('urgent',!!s.order.limit&&seconds<=20);
+}
 function wake(){if(!renderer||!readyAt)return;if(!raf&&!document.hidden&&!lost)raf=requestAnimationFrame(frame);}
 function frame(now){raf=0;if(document.hidden||lost)return;const dt=last?Math.min(100,now-last):0;last=now;const active=!paused&&!resultOpen&&!homeOpen;
  if(active&&pendingPrepPaint){syncFood();updateProgress();}
  if(active){if(st.heating){st.heatElapsed+=dt;st.heatPoint=st.heatElapsed/6000;if(st.heatPoint>=1.1){K.stopHeat(s,st);syncFood();ui();}else updateProgress();}}
  if(now-uiTime>250){updateClock();uiTime=now;}
- const boiling=active&&st.heating,ambient=active&&motionEnabled&&quality===1;flame.visible=boiling;steam.visible=false;
+ const boiling=active&&st.heating,ambient=active&&motionEnabled&&quality===1;flame.visible=boiling;
  ambientDelta=active&&motionEnabled?ambientDelta+dt:0;
  const due=now-lastPaint>=1000/30;
  if(dirty||((ambient||boiling)&&due)){
-   atmosphere.update(ambientDelta,{camera,boiling,cooked:s.food.cooked,bowlPosition:bowl.position,quality});ambientDelta=0;
+   const state={camera,boiling,cooked:s.food.cooked,bowlPosition:bowl.position,quality,
+     motion:motionEnabled,level:city.art==='noodle'?.882:city.id==='liuzhou'?.607:.69};
+   atmosphere.update(ambientDelta,state);
+   if(vapour)vapour(ambientDelta,state);
+   ambientDelta=0;
    if(simmeringNoodles){
     const heat=st.kind==='heat'?Math.min(1,st.heatPoint):s.food.cooked?1:0;
     const ripple=boiling&&motionEnabled?Math.sin(now*.006)*.035:0;
     simmeringNoodles.scale.set(1+.16*heat,1-.45*heat+ripple,1+.12*heat);
     simmeringNoodles.rotation.y=heat*.42+ripple;
    }
-   if(boiling&&xianVisual?.warm) xianVisual.warm(Math.min(1,st.heatPoint));
-   if(boiling&&motionEnabled)water.position.y=.93+Math.sin(now*.008)*.008;
+   if(boiling&&kitchenVisual?.warm) kitchenVisual.warm(Math.min(1,st.heatPoint));
+   dishShade.visible=st.kind!=='heat';
+   dishShade.position.set(bowl.position.x+.032,st.delivered?servePos.y+.004:-.004,bowl.position.z+.032);
+   dishShade.material.opacity=st.kind==='serve'&&drag?.id!=null ? .51 : .965;
    const start=performance.now();renderer.render(scene,camera);renderTime=performance.now()-start;lastPaint=now;frames++;dirty=false;
    if(dt>0&&dt<100&&boiling){frameTimes.push(dt);if(frameTimes.length>180)frameTimes.shift();}if(renderTime>32||((ambient||boiling)&&dt>45))slow++;else slow=Math.max(0,slow-1);if(slow>35&&quality){qualitySet(0);slow=0;}
  }
@@ -624,14 +924,20 @@ function bindTouchButtons(){let pending=null,recent=null;
 async function boot(){try{
  if(window.CanteenStartup)window.CanteenStartup.phase('正在检查 3D 环境…');
  const canvas=document.createElement('canvas'),options={alpha:false,antialias:true,powerPreference:'low-power'};let gl=canvas.getContext('webgl2',options);if(!gl)gl=canvas.getContext('webgl',options)||canvas.getContext('experimental-webgl',options);if(!gl){fail('当前设备无法启用三维灶台。请关闭其他占用图形的页面，再重新打开小工具。');return;}
- renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.debug.onShaderError=()=>{shaderFailed=true;fail('图形着色器未能编译，请更新浏览器后重新打开。');};
+ renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.debug.onShaderError=()=>{shaderFailed=true;fail('图形着色器未能编译，请更新浏览器后重新打开。');};
  $('viewport').appendChild(canvas);if(window.CanteenStartup)window.CanteenStartup.phase(f('load.build',{city:tr(city.name)}));await new Promise(r=>setTimeout(r,0));buildScene();resize();
  if(window.CanteenStartup)window.CanteenStartup.phase('正在准备灯光与材质…');
  if(!renderer.capabilities.isWebGL2){qualitySet(0);motionEnabled=false;}
  atmosphere.update(0,{camera,boiling:false,cooked:false,bowlPosition:bowl.position,quality});await renderer.compileAsync(scene,camera);renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;if(shaderFailed)return;
  bindViewGesture(canvas,{enabled:()=>!paused&&!homeOpen&&!resultOpen&&!lost,
   start:beginDrag,move:moveDrag,end:endDrag,
-  cancel:()=>{if(drag){st.gesture=null;drag=null;tool.visible=false;if(st.kind==='serve')bowl.position.copy(bowlPos);dirty=true;}},
+  cancel:()=>{
+   if(!drag)return;
+   $('viewport').classList.remove('handling');
+   cancelStroke();drag=null;tool.visible=false;
+   if(st.kind==='serve')bowl.position.copy(bowlPos);
+   syncFood();updateProgress();dirty=true;
+  },
   rotate:(dx,dy)=>{orbitYaw=Math.max(-.95,Math.min(.95,orbitYaw-dx*.006));orbitPitch=Math.max(-.55,Math.min(.55,orbitPitch-dy*.005));cameraView();wake();}
  });
  canvas.addEventListener('webglcontextlost',e=>{
@@ -659,7 +965,11 @@ async function boot(){try{
  }
  updateMotionButton();
  motionButton.addEventListener('click',()=>{motionEnabled=!motionEnabled;updateMotionButton();dirty=true;wake();});
- window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{last=0;syncMusic();if(document.hidden){const video=$('city-map-video');if(video)video.pause();clearInterval(orderTimer);cancelAnimationFrame(raf);raf=0;if(drag){st.gesture=null;drag=null;tool.visible=false;bowl.position.copy(bowlPos);dirty=true;}}else{startOrderClock();wake();}});
+ window.addEventListener('resize',refitKitchen);
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>{
+  if($('viewport').clientWidth!==lastSurfaceWidth||$('viewport').clientHeight!==lastSurfaceHeight)resize();
+ }).observe($('viewport'));
+ document.addEventListener('visibilitychange',()=>{last=0;syncMusic();if(document.hidden){const video=$('city-map-video');if(video)video.pause();clearInterval(orderTimer);cancelAnimationFrame(raf);raf=0;if(drag){cancelStroke();$('viewport').classList.remove('handling');drag=null;tool.visible=false;bowl.position.copy(bowlPos);dirty=true;}}else{startOrderClock();wake();}});
  startOrderClock();
  hasSession=true;
  ui();syncFood();if(window.CanteenStartup)window.CanteenStartup.ready();$('loading').hidden=true;$('viewport').setAttribute('aria-busy','false');readyAt=performance.now();wake();
@@ -703,7 +1013,7 @@ function refreshLocale(){
  updateMenuFilter();
  for(const c of playable){const card=document.querySelector('.city-'+c.id);card.querySelector('h3').textContent=tr(c.dish);card.querySelector('.city-name').textContent=tr(c.name);card.querySelector('.city-enter').setAttribute('aria-label',f('city.enter',{city:tr(c.name),dish:tr(c.dish)}));card.querySelector('[data-replay]').setAttribute('aria-label',f('city.replay',{city:tr(c.name)}));}
  if(homeOpen)document.title=tr('城市小食堂 · 十八城烟火');
- if(hasSession&&renderer&&!lost){kitchenLabels.forEach(paint=>paint());if(!homeOpen){ui();dirty=true;wake();}}
+ if(hasSession&&renderer&&!lost){if(!homeOpen){ui();dirty=true;wake();}}
  $('quality').querySelector('.tool-value').textContent=tr(quality?'标准':'流畅');$('motion').querySelector('.tool-value').textContent=tr(motionEnabled?'开':'关');
  if(lost)$('loading').innerHTML=tr('暂时无法打开 3D 灶台')+'<small>'+tr(failureMessage)+'</small>';
  refreshLobby();if(!$('collection-sheet').hidden)openCollection(true);if(!$('modal').hidden&&modalRefresh)modalRefresh();

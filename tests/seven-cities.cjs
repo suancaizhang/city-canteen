@@ -1,3 +1,4 @@
+const {mountPackage,origin,tapHeat,tapFolds}=require('./browser-fixtures.cjs');
 const {chromium}=require(process.env.CANTEEN_PLAYWRIGHT || 'playwright');
 const {specialtyAction}=require('./specialty-actions.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
@@ -7,14 +8,15 @@ const low=process.env.CANTEEN_LOW==='1';
 try{
  const saves=new Map(),errors=[],external=[],results=[];
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const offline=await mountPackage(context);
  if(low)await context.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args);};});
  await context.exposeBinding('testStorage',(_,method,key,value)=>{if(method==='set')saves.set(key,value);return saves.get(key)||'';});
  await context.addInitScript(()=>{window.xhs={launchOptions:{miniToolEnv:{buildVersion:9550001}},miniTool:{getStorage:async({key})=>({errMsg:'getStorage:ok',data:await window.testStorage('get',key)}),setStorage:async({key,data})=>{await window.testStorage('set',key,data);return{errMsg:'setStorage:ok'};}}};Object.defineProperty(window,'localStorage',{get(){throw Error('Forbidden browser storage');}});Object.defineProperty(window,'sessionStorage',{get(){throw Error('Forbidden browser storage');}});});
- page=await context.newPage();const cd=await context.newCDPSession(page);page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:58357')&&!r.url().startsWith('data:'))external.push(r.url());});
+ page=await context.newPage();const cd=await context.newCDPSession(page);page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(origin)&&!r.url().startsWith('data:'))external.push(r.url());});
  const info=()=>page.evaluate(()=>Chengdu3D.inspect());
  async function stroke(points){for(let i=0;i<points.length;i++){const q=await page.evaluate(([x,z,y])=>y==null?Chengdu3D.project(x,z):Chengdu3D.project(x,z,y),points[i]);await cd.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x:q.x,y:q.y,id:1}]});}await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(350);}
  for(const id of ids){
-  await page.goto('http://127.0.0.1:58357/?city='+id);await page.waitForFunction(()=>window.Chengdu3D);assert.equal((await info()).city,id);const meta=await page.evaluate(()=>KitchenData.cities.find(c=>c.id===Chengdu3D.inspect().city));
+  await page.goto(origin+'/?city='+id);await page.waitForFunction(()=>window.Chengdu3D);assert.equal((await info()).city,id);const meta=await page.evaluate(()=>KitchenData.cities.find(c=>c.id===Chengdu3D.inspect().city));
   if(!low)await page.screenshot({path:'artifacts/'+id+'-mobile-start.png'});
   for(let stage=0;stage<meta.steps.length;stage++){
    const kind=(await info()).step;
@@ -29,7 +31,7 @@ try{
     await stroke(passes);
     assert.equal((await info()).coverage,1,id+' can coat the whole dish in one continuous gesture');
    }
-   if(kind==='heat'){await page.locator('#stage-controls button').first().tap();await page.waitForFunction(()=>Chengdu3D.inspect().heatPoint>=.67);await page.locator('#stage-controls button').first().tap();}
+   if(kind==='heat')await tapHeat(page);
    if(kind==='chop'){
     const center=await page.evaluate(()=>Chengdu3D.project(0,.65));
     const touch=async(type,x,y)=>cd.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
@@ -43,7 +45,7 @@ try{
     assert.equal((await info()).cuts,6,id+' short alternating cuts in rotated view');
    }
    if(kind==='fill')for(let i=0;i<3;i++)await stroke([[-3,1.5,.35],[-2,1.2],[-1,.8],[0,.65]]);
-   if(kind==='fold')for(const [x,y] of [[115,112],[180,94],[245,112],[245,175],[180,194],[115,175]])await stroke([[(x-180)/100*1.03,.65+(y-145)/65*1.03]]);
+   if(kind==='fold')await tapFolds(page);
    if(kind==='roll')await stroke([[-.8,.65],[-.4,.65],[0,.65],[.4,.65],[.8,.65]]);
    if(kind==='season')for(const name of meta.addons.slice(0,2)){await page.getByRole('button',{name:name+' · 取一份',exact:true}).tap();await stroke([[-.5,.65],[-.25,.4],[0,.65],[.25,.8],[.5,.65]]);}
    if(kind==='stir'){const circle=[];for(let j=0;j<=125;j++){const a=j/125*Math.PI*4.7;circle.push([Math.cos(a)*.6,.65+Math.sin(a)*.85]);}await stroke(circle);}
@@ -68,6 +70,6 @@ try{
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);results.push({city:id,dish:meta.dish,result,samples,drawCalls:state.drawCalls,triangles:state.triangles});console.log('PASS',id,meta.dish,result.score);
  }
- assert.equal(saves.size,ids.length);await page.reload();await page.waitForFunction(()=>window.Chengdu3D);await page.locator('#home').tap();assert.equal(await page.getByRole('button',{name:/重看.*城市地图动画/}).count(),ids.length);await page.screenshot({path:'artifacts/eighteen-cities-home.png',fullPage:true});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ offline();assert.equal(saves.size,ids.length);await page.reload();await page.waitForFunction(()=>window.Chengdu3D);await page.locator('#home-nav').tap();assert.equal(await page.getByRole('button',{name:/重看.*城市地图动画/}).count(),ids.length);await page.screenshot({path:'artifacts/eighteen-cities-home.png',fullPage:true});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  fs.writeFileSync('artifacts/eighteen-cities'+(low?'-webgl1':'')+'-qa.json',JSON.stringify({results,errors,external,persistedCities:saves.size,platformStorageStub:true},null,2));
 }catch(e){console.log(await page?.evaluate(()=>window.Chengdu3D?.inspect()).catch(()=>({})));if(page)await page.screenshot({path:'artifacts/eighteen-cities-failure.png',fullPage:true});throw e;}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

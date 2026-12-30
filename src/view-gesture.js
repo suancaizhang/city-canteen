@@ -6,14 +6,16 @@ export function bindViewGesture(canvas,{enabled,start,move,end,cancel,rotate}){
  canvas.addEventListener('pointerdown',event=>{
   if(event.pointerType!=='touch'){start(event);return;}
   if(!enabled())return;
-  event.preventDefault();canvas.setPointerCapture(event.pointerId);
-  const down={pointerId:event.pointerId,button:event.button,clientX:event.clientX,clientY:event.clientY,currentTarget:canvas,preventDefault:()=>{}};
+  event.preventDefault();if(canvas.setPointerCapture)canvas.setPointerCapture(event.pointerId);
+  const down={captured:true,pointerId:event.pointerId,button:event.button,clientX:event.clientX,clientY:event.clientY,currentTarget:canvas,preventDefault:()=>{}};
   fingers.set(event.pointerId,{x:event.clientX,y:event.clientY,event:down});
   if(fingers.size>=2){cancel();started=false;orbit=true;last=center();}
  },{passive:false});
  window.addEventListener('pointermove',event=>{
   if(event.pointerType!=='touch'){move(event);return;}
-  const finger=fingers.get(event.pointerId);if(!finger)return;
+  // A drag can also start on the ingredient button. It owns its pointer
+  // outside this canvas; the drag handlers filter all other pointer IDs.
+  const finger=fingers.get(event.pointerId);if(!finger){move(event);return;}
   if(!enabled()){reset();return;}
   event.preventDefault();finger.x=event.clientX;finger.y=event.clientY;
   if(orbit){if(fingers.size>=2){const next=center();rotate(next.x-last.x,next.y-last.y);last=next;}return;}
@@ -22,11 +24,15 @@ export function bindViewGesture(canvas,{enabled,start,move,end,cancel,rotate}){
  },{passive:false});
  function finish(event,aborted){
   if(event.pointerType!=='touch'){end(event,aborted);return;}
-  const finger=fingers.get(event.pointerId);if(!finger)return;
+  const finger=fingers.get(event.pointerId);if(!finger){end(event,aborted);return;}
   event.preventDefault();
-  if(!orbit){if(!aborted&&!started&&enabled())start(finger.event);end(event,aborted);}
+  if(!orbit){
+   // A short or fast swipe may reach pointerup without any pointermove.
+   if(!aborted&&!started&&enabled())start(finger.event);
+   end(event,aborted);
+  }
   fingers.delete(event.pointerId);
-  if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
+  if(canvas.hasPointerCapture&&canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
   if(!fingers.size){orbit=false;started=false;last=null;}else if(fingers.size>=2)last=center();
  }
  window.addEventListener('pointerup',e=>finish(e,false),{passive:false});

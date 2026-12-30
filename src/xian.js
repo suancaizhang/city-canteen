@@ -1,69 +1,287 @@
+import {seasonIron} from './range.js';
 import * as T from 'three';
-import {marbledMeat, meatMaterial, swipeFraction} from './food-models.js';
+import {swipeFraction} from './food-models.js';
+import {Skin,TAU,unit,seed,radius,paint,grain,plate,butcherBlock,contact,utensils,seasonings} from './pan-craft.js';
 
-function braisedPork(radius) {
- const meat=marbledMeat(radius);
- const position=meat.attributes.position, colors=meat.attributes.color;
- const muscle=new T.Color('#66361f'), fat=new T.Color('#be845c'), tint=new T.Color();
- for(let index=0;index<position.count;index++){
-  const x=position.getX(index)/radius, y=position.getY(index)/radius,z=position.getZ(index)/radius;
-  const fibre=Math.cos(5*y+2*z+Math.sin(2*x));
-  const taper=1-.32*Math.min(1,Math.abs(x));
-  position.setXYZ(index,x*radius,(y*taper+.16*x*x)*radius,(z*taper+.22*Math.sin(2*x))*radius);
-  tint.copy(muscle).lerp(fat,Math.max(0,fibre-.30));
-  colors.setXYZ(index,tint.r,tint.g,tint.b);
- }
- return meat;
+// Baiji mo is pressed against the griddle twice. The outer iron ring is
+// darker than the floury shoulder, with a broken second print in the middle.
+function griddlePrint() {
+  const random=seed(1963);
+  return paint(256,(ctx,n)=>{
+    const image=ctx.createImageData(n,n), data=image.data;
+    const field=new Float32Array(n*n);
+    for(let size=4;size<=128;size*=2){
+      const noise=new Float32Array((size+1)**2);
+      for(let i=0;i<noise.length;i++) noise[i]=random()-.5;
+      for(let y=0;y<n;y++) {
+        const v=y*size/n,b=Math.floor(v),fy=v-b;
+        for(let x=0;x<n;x++) {
+          const u=x*size/n,a=Math.floor(u),fx=u-a,k=a+b*(size+1);
+          field[y*n+x]+=((1-fy)*(noise[k]*(1-fx)+noise[k+1]*fx)+
+            fy*(noise[k+size+1]*(1-fx)+noise[k+size+2]*fx))*(size<64?.49:.28);
+        }
+      }
+    }
+    const tones=[[255,244,205],[240,198,134],[214,142,64],[164,79,24],[93,39,13],[54,23,7]];
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const k=y*n+x, dx=(x-128)/121, dz=(y-128)/121, a=Math.atan2(dz,dx);
+      const f=field[k], r=Math.sqrt(dx*dx+dz*dz)+.03*f+.008*Math.sin(7*a);
+      const sear=unit(1-Math.abs(r-.824)/.074);
+      const lip=unit(1-Math.abs(r-.715)/.024);
+      const folds=Math.sin(31*r-a*2+.65*Math.sin(5*a)+f*4);
+      const bloom=unit((.71-r)*7)*(.36+.12*Math.cos(9*a+3*r+f)+.125*folds+.91*f);
+      const heat=unit(.085+sear*(.72+f*.5)+lip*.21+bloom+.23*f+.17*(random()-.5));
+      const t=heat*4.98, l=Math.floor(t);
+      for(let i=0;i<3;i++) data[4*k+i]=tones[l][i]*(1-t+l)+tones[l+1][i]*(t-l);
+      data[4*k+3]=255;
+    }
+    ctx.putImageData(image,0,0);
+    for(let i=0;i<1250;i++){
+      const a=random()*TAU, r=113*Math.sqrt(random());
+      const x=128+r*Math.cos(a),y=128+r*Math.sin(a);
+      ctx.beginPath();
+      ctx.ellipse(x,y,.3+random()**3*2.7,.26+random()*.62,a+1.15+random(),0,TAU);
+      ctx.fillStyle=i%4 ? 'rgba(255,247,209,.48)' : 'rgba(89,31,5,.51)';
+      ctx.fill();
+    }
+    // Thin lamination cracks echo the spiral in the rolled dough.
+    for(let i=0;i<49;i++){
+      const a=random()*TAU,r=28+random()*87,len=4+random()*13;
+      for(let p=0;p<2;p++){
+        ctx.beginPath();
+        for(let j=0;j<len;j++){
+          const b=a+j*.021, d=r+j*.18+p+.5*Math.cos(j*.8+i);
+          ctx.lineTo(128+d*Math.cos(b),128+d*Math.sin(b));
+        }
+        ctx.lineWidth=p?.93:.75;
+        ctx.strokeStyle=p?'rgba(255,243,210,.67)':'rgba(112,50,13,.57)';
+        ctx.stroke();
+      }
+    }
+  });
 }
 
-export function buildXian({scene,mesh,box,cylinder,torus,label,mat,instances,setInstance}){
- box(10,.3,6,'#a88156',0,-.2,0);box(10,2.1,.18,'#847767',0,.9,-3);
- for(let row=0;row<5;row++)for(let j=0;j<14;j++){box(.68,.012,.025,'#b6aa92',-4.7+j*.72+(row%2)*.3,.13+row*.4,-2.89);box(.015,.38,.025,'#b6aa92',-4.7+j*.72+(row%2)*.3,.32+row*.4,-2.89);}
- for(let x=-4.7;x<5;x+=.65)box(.4,.35,.4,'#847767',x,2.14,-3);
- box(5,1,.15,'#603d2a',0,1.6,-2.75);label('城 门 口 肉 夹 馍',0,1.75,-2.65,4.5,.6,'#603d2a','#f2dfae',true);
- label('西 安 · 长 安 味',0,1.3,-2.65,2.5,.3,'#603d2a','#e6bd78',true);
- label('馍香 · 肉烂',-3.8,1.6,-2.75,1.65,.4,'#847767','#fff0cc',true);label('嘹 咋 咧',3.8,1.6,-2.75,1.6,.4,'#847767','#fff0cc',true);
- // A miniature city gate with layered eaves, and a terracotta-style guardian.
- for(let i=0;i<3;i++){box(1.3-i*.24,.22,.65-i*.1,'#603d2a',-4, .3+i*.31,-2.1);box(1.5-i*.22,.08,.8-i*.12,'#334238',-4,.44+i*.31,-2.1);}box(.25,.35,.03,'#242d2a',-4,.13,-1.75);
- const guard=new T.Group();guard.position.set(4.25,0,-2.1);scene.add(guard);
- cylinder(.16,.22,.6,'#a57954',0,.4,0,guard);const head=mesh(new T.SphereGeometry(.15,12,8),mat('#a57954'),0,.85,0,guard);box(.21,.09,.19,'#603d2a',0,1,0,guard);
- for(const x of [-.24,.24]){box(.1,.45,.11,'#a57954',x,.5,0,guard);box(.11,.16,.18,'#603d2a',x*.4,.06,.04,guard);}for(let y=.25;y<.7;y+=.09)box(.32,.012,.015,'#603d2a',0,y,.18,guard);
- // Griddle and visible warm embers.
- box(2.2,.28,1.9,'#603d2a',-3,.08,-.7);cylinder(.93,.93,.12,'#242d2a',-3,.3,-.7);label('烙馍炉',-3,.24,.4,1.2,.3,'#603d2a','#f2dfae');
- const flame=torus(.83,.035,mat('#efac54'),-3,.25,-.7,scene,false);
- const board=cylinder(1.4,1.4,.14,'#baa277',0,.04,.65);torus(1.35,.015,'#765339',0,.12,.65);
- label('案板 · 剁肉 / 开馍',0,.02,2.36,2,.28,'#a88156','#603d2a');
- box(1.6,.13,1.4,'#603d2a',-3,.03,1.5);cylinder(.63,.54,.17,'#e2dbc1',-3,.17,1.5);label('腊汁肉 · 拖入馍中',-3,.05,2.4,1.75,.27,'#a88156','#603d2a');
- const source=instances(braisedPork(.09),meatMaterial(),55,scene);source.count=55;for(let i=0;i<55;i++){const a=i*2.399,r=.48*Math.sqrt(i/55);setInstance(source,i,-3+Math.cos(a)*r,.3+(i%4)*.025,1.5+Math.sin(a)*r,1.35+(i%4)*.18,.56+(i%3)*.16,.60+(i%5)*.09,a);}source.instanceMatrix.needsUpdate=true;
- ['青椒','香菜','卤汁'].forEach((n,i)=>{const x=-.9+i*1.48;cylinder(.48,.36,.23,'#e2dbc1',x,.12,-1.57);cylinder(.4,.4,.025,mat(['#4d813c','#6c983e','#713821'][i],.4),x,.24,-1.57);label(n,x,.015,-.93,.85,.28);});
- box(2.1,.1,2,'#603d2a',3.05,.02,1.05);label('出 餐 · 趁 热 咥',3.05,.08,1.15,1.8,.4,'#603d2a','#f2dfae');
- const bowl=new T.Group();bowl.position.set(0,0,.65);scene.add(bowl);
- const lower=cylinder(1.03,.92,.22,'#dba760',0,.28,0,bowl,false);
- const upper=new T.Group();bowl.add(upper);const top=mesh(new T.SphereGeometry(1,32,12),mat('#e7bf7b',.85),0,.48,0,upper,false);top.scale.set(1.06,.24,1.06);
- const freckles=instances(new T.SphereGeometry(1,6,3),mat('#9d6437'),55,upper);freckles.count=55;for(let i=0;i<55;i++){const a=i*2.399,r=.9*Math.sqrt(i/55);setInstance(freckles,i,Math.cos(a)*r,.482+.24*Math.sqrt(1-r*r/(1.06*1.06)),Math.sin(a)*r,.045+(i%4)*.023,.013,.035+(i%3)*.022,a);}freckles.instanceMatrix.needsUpdate=true;
- const meat=instances(braisedPork(1),meatMaterial(),60,bowl);
- const drops=instances(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff}),360,bowl);
- const chopping=instances(braisedPork(1),meatMaterial(),60,scene);
- const tool=new T.Group(),blade=new T.Group(),spoon=new T.Group();scene.add(tool);tool.add(blade,spoon);box(.5,.35,.045,'#b7b8a3',0,.18,0,blade,false);box(.11,.4,.1,'#603d2a',0,.54,0,blade,false);cylinder(.035,.035,.8,'#603d2a',0,.55,0,spoon,false);const scoop=mesh(new T.SphereGeometry(.17,12,6),mat('#b7b8a3'),0,.12,0,spoon,false);scoop.scale.y=.25;tool.visible=false;tool.userData={sticks:blade,ladle:spoon};
- const guide=torus(1.27,.025,mat('#e2b566'),0,.83,.65,scene,false);
- const dust=instances(new T.SphereGeometry(1,6,3),new T.MeshBasicMaterial({color:'#fff1da',transparent:true,opacity:.1,depthWrite:false}),8,scene);dust.castShadow=false;
- let time=0;
- const atmosphere={update(dt,{boiling,cooked,bowlPosition,quality}){time+=dt;dust.count=cooked&&quality?8:0;for(let i=0;i<dust.count;i++){const t=(time*.00018+i/8)%1;setInstance(dust,i,bowlPosition.x+Math.sin(i*2.4+time*.0006)*.28,bowlPosition.y+.85+t*.8,bowlPosition.z+Math.cos(i*2.4)*.22,.06+t*.08,.1+t*.13,.06+t*.08);}dust.instanceMatrix.needsUpdate=true;flame.scale.setScalar(boiling?1+Math.sin(time*.01)*.035:1);},inspect:()=>({time,steamParticles:dust.count,lanternAngle:0,flames:1})};
- function update(s,st){const heat=st.kind==='heat',chop=st.kind==='chop';bowl.visible=!chop;if(heat)bowl.position.set(-3,.25,-.7);else if(st.kind!=='serve')bowl.position.set(0,0,.65);
-   const opening=s.food.rolled?1:st.kind==='roll'?swipeFraction(st):0;
-   const serving=st.kind==='serve';
-   upper.position.set(-.04*opening,(serving?.19:.32)*opening,-.08*opening);
-   upper.rotation.x=-(serving?.10:.44)*opening;
-   warm(s.food.cooked?1:st.heatPoint);
-   chopping.count=chop?6+st.cuts*8:0;for(let i=0;i<chopping.count;i++){const a=i*2.399,r=.65*Math.sqrt(i/chopping.count),size=.19-st.cuts*.018;setInstance(chopping,i,Math.cos(a)*r,.25+(i%3)*.025,.65+Math.sin(a)*r,size*(1.25+.18*(i%4)),size*.65,size*.69,a);}chopping.instanceMatrix.needsUpdate=true;
-   meat.count=s.food.fillings.length*20;for(let i=0;i<meat.count;i++){const a=i*2.399,r=.91*Math.sqrt((i%20+.5)/20);setInstance(meat,i,Math.cos(a)*r,.44+.06*(i%3),Math.sin(a)*r,.13+(i%5)*.027,.045+(i%3)*.018,.056+(i%4)*.016,a);}meat.instanceMatrix.needsUpdate=true;
-   drops.count=s.food.drops.length;for(let i=0;i<drops.count;i++){const d=s.food.drops[i];setInstance(drops,i,(d.x-180)/100*.85,.59,(d.y-145)/65*.85,.07,.03,.07,i);drops.setColorAt(i,new T.Color(d.ingredient==='青椒'?'#4d813c':d.ingredient==='香菜'?'#6c983e':'#713821'));}drops.instanceMatrix.needsUpdate=true;if(drops.instanceColor)drops.instanceColor.needsUpdate=true;
- }
- const rawBread=new T.Color('#f1dec0'), bakedBread=new T.Color('#d3a265');
- function warm(heat){
-  top.material.color.copy(rawBread).lerp(bakedBread,heat);
-  freckles.visible=heat>.1;
-  freckles.count=Math.round(55*heat);
- }
- return {bowl,tool,guide,flame,atmosphere,update,warm};
+function whiteMo(bowl) {
+  const flour=grain(), ivory=0xffebbd;
+  const hinge=new T.Group();
+  bowl.add(hinge);
+  const cut=.35;
+  hinge.position.set(0,cut,-.98);
+  const lower=[[0,.146,0x8a461f],[.77,.146,0x9a4919],[.89,.155,0xb3672c],
+    [.97,.186,0xca8033],[1,.216,0xe5a858],[1.018,.261,0xffda8e],
+    [1.022,.302,0xffeaba],[1.015,.33,0xe9b265],[1.007,.35,ivory],
+    [.965,.365,0xfff0c2],[.91,.353,0xf0c577],[.8,.346,ivory],[.45,.339,0xffdfa4],[0,.336,ivory]];
+  const upper=[[0,0,ivory],[.74,0,ivory],[.93,.004,0xffdc9a],[1.01,.002,0xe3b46e],
+    [1.024,.016,0xffedc1],[1.005,.032,0xd8a15a],[1.028,.046,0xffe5a9],
+    [1.038,.073,ivory],[1.024,.09,0xeec079],[1.042,.104,0xffda92],
+    [1.035,.14,0xfff4c8],[1.022,.169,0xfff7e7],[.99,.206,0xffffff],
+    [.929,.235,0xffffff],[.88,.24,0xfff9f3],[.855,.236,0xfffcf8],
+    [.829,.225,0xf7e8d1],[.801,.226,0xfff3e5],[.768,.235,0xffffff],
+    [.717,.255,0xffffff],[.63,.272,0xffffff],[.53,.288,0xffffff],
+    [.42,.292,0xffffff],[.29,.287,0xffffff],[.15,.282,0xffffff],[0,.269,0xffffff]];
+  function contour(sections,top) {
+    return new Skin().rings(68,sections.length,(a,j)=>{
+      const [r,y,color]=sections[j];
+      const fleck=Math.sin(a*27-j*1.7)+.72*Math.cos(a*13+3*j);
+      const edge=r*(1+.009*Math.cos(a*3)+.007*Math.sin(a*7)+.004*fleck);
+      const x=edge*Math.cos(a),z=edge*Math.sin(a);
+      const crown=r*(.007*Math.cos(a*7+r*6)+.004*Math.sin(a*17)+.005*fleck);
+      const height=y+(!top && j<3 ? 0 : crown);
+      const tone=1+.058*fleck+(r>.93?.09*Math.cos(7*a-j):0);
+      // The freshly cut surface has crumb, never the iron print outside.
+      if(top&&j<4)return [x,height,z,color,tone,.056+.054*x,.056-.054*z];
+      return [x,height,z,color,tone,.5+.46*x,.5-.46*z];
+    });
+  }
+  const base=contour(lower,false).mesh(bowl,.77,flour);
+  const cap=contour(upper,true).mesh(hinge,.8,griddlePrint());
+  cap.position.z=.98;
+  // Small crumbs pick up rim light along both faces of the cut.
+  const random=seed(1203), crumbSkin=new Skin();
+  for(let i=0;i<108;i++){
+    const a=i*2.399, r=.84+.17*random(), x=r*Math.cos(a),z=r*Math.sin(a),w=.009+random()*.032;
+    crumbSkin.rings(5,3,(b,j)=>[x+(j===1)*w*Math.cos(b),.35+(j-1)*w*.6,
+      z+(j===1)*w*Math.sin(b),i%3?0xffe2a6:0xe2ad5d]);
+  }
+  const crumbs=crumbSkin.mesh(bowl,.83);
+  const raw=new T.Color('#efd7ae');
+  function warm(amount){
+    const t=unit(amount*1.35);
+    cap.material.color.setScalar(.12+.88*t);
+    cap.material.emissive.copy(raw).multiplyScalar((1-t)*.7);
+    base.material.color.setRGB(1,.92+.08*t,.84+.16*t);
+    base.material.emissive.copy(raw).multiplyScalar((1-t)*.33);
+  }
+  return {warm,hinge,crumbs};
+}
+
+// Fine bundles separate lengthwise where the pork has been chopped.
+function meatFibres() {
+  const random=seed(7491);
+  return paint(256,(ctx,n)=>{
+    ctx.fillStyle='#ffe7ce';
+    ctx.fillRect(0,0,n,n);
+    for(let i=0;i<1400;i++){
+      const x=random()*282-38,y=random()*n;
+      ctx.beginPath();
+      const len=7+random()**2*110;
+      for(let t=0;t<=len;t+=3){
+        const h=y+2.1*Math.sin(.095*(t+x)+.034*y)+.066*t*Math.cos(i);
+        ctx.lineTo(x+t,h+random()*.84);
+      }
+      ctx.strokeStyle=i%3 ? 'rgba(255,248,221,.43)' : 'rgba(99,37,14,.31)';
+      ctx.lineWidth=.6+random()**2*2.4;
+      ctx.stroke();
+    }
+  });
+}
+
+// Against the grain a slice has a dark braised rim. Along the grain the
+// softer lean breaks into strips with pale unrendered fat along one edge.
+function slice(skin,random,x,y,z,width,depth,height,angle,shade,thick=false) {
+  const c=Math.cos(angle),s=Math.sin(angle),bow=(random()-.5)*1.15;
+  const rind=random(), tilt=random()-.5;
+  const rows=thick?12:5, sides=thick?16:6;
+  const palette=[0x843917,0xb96b41,0xd4915e,0x96431e,0xe1a373,0x914425];
+  skin.rings(sides,rows,(a,j,i)=>{
+    const t=Math.sin((j/(rows-1)-.5)*Math.PI), end=Math.abs(t);
+    const d=radius(a,thick?3.8:2.95)*(j===0||j===rows-1?0:(1+(thick?.235:.47)*(random()-.5))*(1-.17*end));
+    const u=width*(t*(1-.06*end)+(thick?.042:.075)*d*Math.cos(a+1.1));
+    const v=depth*(-d*Math.sin(a)+bow*(t*t-.3));
+    const fat=thick ? i===2||i===13||i===14 && j<7 : (rind>.72&&i===1 || rind<.09&&i===5);
+    const color=fat ? 0xffc68a : j===0||j===rows-1 ? 0x913b15 :
+      thick ? [0x852d11,0x63301b,0xe38c42,0x72301c,0xc7743a][i%5] :
+      i===0 && j===2 && rind>.38 ? 0xd5834b : palette[shade];
+    return [x+u*c-v*s,y+height*(d*Math.cos(a)+tilt*t*(thick?.48:1.03)),z+u*s+v*c,
+      color,(.67+.31*Math.cos(a)+random()*.53)*(.96-.19*end),.28*rind+.72*j/(rows-1),
+      .26+.25*rind+.22*Math.sin(a)+.16*Math.cos(a)];
+  });
+}
+
+function chops(h,board,grainMap) {
+  const random=seed(4157), whole=new Skin(), minced=new Skin();
+  const shade=contact(board,h,6);
+  shade.count=6;
+  for(let i=0;i<6;i++){
+    const x=(i%2-.5)*.92+.1*Math.sin(3.4*i),z=(Math.floor(i/2)-1)*.423+.045*Math.cos(i*3);
+    const angle=.15*Math.sin(i*4)-.155;
+    slice(whole,random,x,.256,z,.43+.037*Math.cos(i+1),.18,.123,angle,i%3,true);
+    h.setInstance(shade,i,x,.148,z+.018,.53,1,.269,-angle);
+    for(let k=0;k<19;k++){
+      const a=k*2.4,r=Math.sqrt(k/19);
+      slice(minced,random,x+.37*Math.cos(a)*r,.207+.071*(1-r),z+.135*Math.sin(a)*r,
+        .09+random()*.095,.044+random()*.036,.064+random()*.034,a+.3,
+        [0,1,2,3,4,5,1,0,3,1][k%10]);
+    }
+  }
+  shade.instanceMatrix.needsUpdate=true;
+  const meat=whole.mesh(board,.4,grainMap), pieces=minced.mesh(board,.41,grainMap);
+  const step=meat.geometry.index.count/6, bits=pieces.geometry.index.count/6;
+  return n=>{
+    meat.geometry.setDrawRange(n*step,(6-n)*step);
+    pieces.geometry.setDrawRange(0,n*bits);
+  };
+}
+
+// A continuous moist core supports two staggered rows of chopped pieces
+// along the open edge. The three spoonfuls build up to the sloping lid.
+function filling(parent,map,source=false) {
+  const random=seed(source?385:877), skin=new Skin();
+  const roof=(x,z)=>source ? .15+.23*(1-x*x-z*z) : .304*(.97+z)+.035*(1-x*x-z*z);
+  const section=[[0,0],[.71,0],[.86,.13],[.91,.57],[.86,.92],[.63,1],[.31,1],[0,1]];
+  skin.rings(34,section.length,(a,j)=>{
+    const [r,t]=section[j], x=r*Math.cos(a),z=r*Math.sin(a);
+    return [x,roof(x,z)*t,z,j<3?0x5f210d:0x772611,.8+random()*.4];
+  });
+  const base=skin.mesh(parent,.41,map), meat=new Skin();
+  const count=source?72:138;
+  for(let i=0;i<count;i++){
+    const a=i*2.39996,r=.89*Math.sqrt(i/count), x=r*Math.cos(a),z=r*Math.sin(a);
+    const size=source?1.3:1;
+    slice(meat,random,x,roof(x,z)-.012,z,size*(.119+random()*.112),size*(.023+random()*.043),
+      size*(.035+random()*.041)*unit(1.6+z),random()*3,
+      [0,1,3,1,5,2,3,5,4,0,1,2][i%12]);
+  }
+  if(!source)for(let j=0;j<4;j++){
+    for(let i=0;i<34;i++){
+      const a=-.54+(i+.31*j)*.126, r=.895+random()*.081;
+      const x=r*Math.cos(a),z=r*Math.sin(a);
+      const top=roof(x,z);
+      slice(meat,random,x,top*(.118+.241*j+random()*.154),z,.089+random()*.129,.046+random()*.036,
+        Math.max(.028,top*(.07+random()*.075)),a+1.05+random()*.96,[1,5,2,3,0,1,3,4,1,0,5][(i+3*j)%11]);
+    }
+  }
+  const shreds=meat.mesh(parent,.345,map);
+  return [base,shreds];
+}
+
+export function buildXian(h) {
+  const {scene,cylinder,torus,mat}=h;
+  cylinder(.93,.93,.12,'#242d2a',-3,.3,-.7);
+  const flame=torus(.83,.035,mat('#efac54'),-3,.25,-.7,scene,false);
+  flame.visible=false;
+  const iron=new Skin().lathe(48,[[0,0,0x202021],[1.08,0,0x272526],[1.11,.055,0x4b453c],
+    [1.11,.075,0x88806b],[1.09,.084,0x534f48],[1.06,.072,0x322f2c],[0,.072,0x383430]]).mesh(scene,.48);
+  iron.position.set(-3,.352,-.7);
+  seasonIron(h,1.061,.427,true);
+  const board=new T.Group(), cutting=new T.Group();
+  board.position.z=.65;scene.add(board); board.add(cutting);
+  butcherBlock(board,true);
+  const porkGrain=meatFibres();
+  const chop=chops(h,cutting,porkGrain);
+  const source=new T.Group(), supply=new T.Group();
+  source.position.set(-3,0,1.5); scene.add(source); source.add(supply);
+  plate(source);
+  filling(supply,porkGrain,true);
+  supply.position.y=.12;
+
+  const bowl=new T.Group();
+  bowl.position.set(0,0,.65); scene.add(bowl);
+  const {hinge,warm,crumbs}=whiteMo(bowl);
+  const shade=contact(board,h,1);
+  h.setInstance(shade,0,.015,.149,.034,1.22,1,1.2);
+  shade.instanceMatrix.needsUpdate=true;
+  const fillingGroup=new T.Group();
+  bowl.add(fillingGroup);
+  fillingGroup.position.y=.346;
+  const meat=filling(fillingGroup,porkGrain);
+  const scatter=(name,i,d,part)=>{
+    const x=Math.max(-.82,Math.min(.82,(d.x-180)*.012+.139*Math.sin(2.4*i+part)));
+    const front=Math.sqrt(.95*.95-x*x);
+    const z=front*(.92+.099*Math.sin(i*1.7+(name==='青椒'?0:2)))+(d.y-145)*.0014;
+    return [x,z];
+  };
+  const sprinkle=seasonings(h,bowl,['青椒','香菜','卤汁'],meat,scatter);
+  const tool=utensils(h);
+  const guide=torus(1.27,.025,mat('#e2b566'),0,.83,.65,scene,false);
+  guide.castShadow=false;
+  let time=0;
+  const atmosphere={
+    update(dt,{boiling}){
+      time+=dt;
+      flame.scale.setScalar(boiling ? 1+.033*Math.sin(time*.012) : 1);
+    },
+    inspect:()=>({time,steamParticles:0,lanternAngle:0,flames:1})
+  };
+
+  function update(s,st) {
+    const food=s.food, heating=st.kind==='heat', serve=st.kind==='serve';
+    const portions=food.fillings.length;
+    cutting.visible=st.kind==='chop';
+    if(cutting.visible) chop(st.cuts);
+    bowl.visible=!cutting.visible;
+    if(heating)bowl.position.set(-3,.278,-.7);
+    else if(!serve)bowl.position.set(0,0,.65);
+    const opening=food.rolled ? 1 : st.kind==='roll' ? swipeFraction(st) : 0;
+    hinge.rotation.x=-(serve?.365:.655)*opening;
+    crumbs.visible=opening>0;
+    shade.count=heating||serve||cutting.visible?0:1;
+    warm(food.cooked?1:st.heatPoint);
+    supply.visible=portions<3;
+    supply.scale.set(.59,.87-portions*.23,.59);
+    fillingGroup.visible=portions>0;
+    fillingGroup.scale.set(.67+.11*portions,.22+.26*portions,.67+.11*portions);
+    sprinkle(food.drops);
+  }
+  return {bowl,tool,guide,flame,atmosphere,update,warm};
 }

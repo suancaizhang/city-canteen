@@ -1,3 +1,4 @@
+const {mountPackage,origin}=require('./browser-fixtures.cjs');
 const {chromium}=require(process.env.CANTEEN_PLAYWRIGHT || 'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 
@@ -7,11 +8,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  for(const low of [false,true]){
   const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(low=>{window.xhs={launchOptions:{miniToolEnv:{buildVersion:9550001}},miniTool:{getStorage:async()=>({errMsg:'getStorage:ok',data:JSON.stringify({version:1,unlocked:true})}),setStorage:async()=>({errMsg:'setStorage:ok'})}};Promise.prototype.finally=undefined;if(low){const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args);};}},low);
-  await page.goto('http://127.0.0.1:58357/?city=xian');await page.waitForFunction(()=>window.Chengdu3D);
+  const offline=await mountPackage(page.context());
+  await page.goto(origin+'/?city=xian');await page.waitForFunction(()=>window.Chengdu3D);
   for(const [id,{name}] of Object.entries(mapCities)){
-   await page.locator('#home').click();await page.getByRole('button',{name:new RegExp('^进入'+name+' ·')}).click();await page.waitForTimeout(150);
+   await page.locator('#home-nav').click();await page.getByRole('button',{name:new RegExp('^进入'+name+' ·')}).click();await page.waitForTimeout(150);
    const game=await page.evaluate(()=>Chengdu3D.inspect());assert.equal(game.city,id);assert.ok(game.drawCalls<=(low?50:100));assert.ok(game.triangles<=(low?50000:100000));
-   await page.locator('#home').click();await page.getByRole('button',{name:'重看'+name+'城市地图动画',exact:true}).click();await page.waitForFunction(()=>{const m=Chengdu3D.inspect().mapReplay;return m&&m.time>0;});await page.waitForFunction(()=>Chengdu3D.inspect().mapReplay.music.playing && Chengdu3D.inspect().mapReplay.music.time>.05);
+   await page.locator('#home-nav').click();await page.getByRole('button',{name:'重看'+name+'城市地图动画',exact:true}).click();await page.waitForFunction(()=>{const m=Chengdu3D.inspect().mapReplay;return m&&m.time>0;});await page.waitForFunction(()=>Chengdu3D.inspect().mapReplay.music.playing && Chengdu3D.inspect().mapReplay.music.time>.05);
    const music=()=>page.evaluate(()=>Chengdu3D.inspect().mapReplay.music);
    assert.equal((await music()).id,id);
    await page.locator('.paper-sound').click();assert.equal((await music()).playing,false);
@@ -23,15 +25,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     if(!low&&[4,10,22,43,54].includes(time))await page.screenshot({path:'artifacts/'+id+'-map-final-'+time+'.png'});
    }
    const ending=await page.evaluate(()=>Chengdu3D.inspect().mapReplay.scene);assert.ok(ending.sheetCorners.every(p=>Math.abs(p.x)<1&&Math.abs(p.y)<1),'Whole paper fits at the ending');
-   await page.getByRole('button',{name:'返回小食堂',exact:true}).click();assert.equal(await page.evaluate(()=>Chengdu3D.inspect().mapReplay),null);await page.getByRole('button',{name:'继续刚才这一单',exact:true}).click();assert.equal(await page.locator('canvas').count(),1);
+   await page.getByRole('button',{name:'返回小食堂',exact:true}).click();assert.equal(await page.evaluate(()=>Chengdu3D.inspect().mapReplay),null);const resume=page.locator('#lobby-resume');assert.ok((await resume.innerText()).includes(name));await resume.click();assert.equal(await page.locator('canvas').count(),1);
    for(const viewport of [{width:320,height:568},{width:430,height:932},{width:844,height:390}]){await page.setViewportSize(viewport);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,id+' overflow');}
    await page.setViewportSize({width:390,height:844});results.push({city:id,low,game,samples});console.log('PASS map',id,low?'WebGL1':'standard');
   }
-  assert.deepEqual(errors,[]);await page.close();
+  offline();assert.deepEqual(errors,[]);await page.close();
  }
  fs.writeFileSync('artifacts/city-map-quality-qa.json',JSON.stringify({results},null,2));
  const file=await browser.newPage({viewport:{width:390,height:844}});await file.addInitScript(()=>{localStorage.setItem('city-canteen.map.shanghai.v1',JSON.stringify({version:1,unlocked:true}));});
- await file.goto('file:///'+process.cwd().replace(/\\/g,'/')+'/artifacts/'+encodeURIComponent('城市小食堂-十八城烟火-中英双语.html')+'?city=xian');await file.waitForFunction(()=>window.Chengdu3D);await file.locator('#home').click();await file.getByRole('button',{name:'重看上海城市地图动画',exact:true}).click();await file.waitForFunction(()=>{const m=Chengdu3D.inspect().mapReplay;return m&&m.time>0&&!m.failed;});assert.equal(await file.locator('.paper-title').innerText(),'SHANGHAI');await file.waitForFunction(()=>Chengdu3D.inspect().mapReplay.music.playing && Chengdu3D.inspect().mapReplay.music.time>.05);
+ await file.goto('file:///'+process.cwd().replace(/\\/g,'/')+'/artifacts/'+encodeURIComponent('城市小食堂-十八城烟火-中英双语.html')+'?city=xian');await file.waitForFunction(()=>window.Chengdu3D);await file.locator('#home-nav').click();await file.getByRole('button',{name:'重看上海城市地图动画',exact:true}).click();await file.waitForFunction(()=>{const m=Chengdu3D.inspect().mapReplay;return m&&m.time>0&&!m.failed;});assert.equal(await file.locator('.paper-title').innerText(),'SHANGHAI');await file.waitForFunction(()=>Chengdu3D.inspect().mapReplay.music.playing && Chengdu3D.inspect().mapReplay.music.time>.05);
  assert.equal(await file.evaluate(()=>Chengdu3D.inspect().mapReplay.music.id),'shanghai');
  console.log('PASS embedded standalone HTML and Shanghai map');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
