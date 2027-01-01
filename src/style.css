@@ -181,6 +181,12 @@ aside{grid-row:2;grid-column:2}
 .progress{height:5px;background:var(--surface-soft);border-radius:6px;margin-top:14px;position:relative;overflow:hidden}
 .progress i{height:100%;display:block;background:var(--green);width:0;transition:width var(--duration-progress);border-radius:6px}
 .progress #progress.excess{background:var(--red)}
+/* Shanghai spread: the bar settles into its ready tone once the dough is
+   rolled out, and the touch-up hint breathes instead of sitting static. */
+.progress.ready i{background:var(--accent,#b47f4e)}
+@keyframes spreadHintPulse{0%,100%{opacity:1}50%{opacity:.55}}
+body[data-step=spread] #feedback.touchup{animation:spreadHintPulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){body[data-step=spread] #feedback.touchup{animation:none}}
 /* The green interval is 0.62–0.82 on a gauge whose endpoint is 1.10. */
 .progress.heat{height:13px;overflow:visible;margin:13px 0 11px;background:linear-gradient(to right,
  var(--heat-cool) 0%,var(--heat-cool) 56.36%,var(--heat-ready) 56.36%,var(--heat-ready) 74.55%,var(--heat-warm) 74.55%,var(--heat-hot) 100%)}

@@ -83,7 +83,7 @@ function liquid(h,parent,hot,r,y){
     const a=i*2.39;
     p.lineWidth=.86+i%3*.62;p.beginPath();p.arc(128,128,124-i%4*3,a,a+.05+.24*seed(i));p.stroke();
   }
-  const fluid=h.mesh(new T.CircleGeometry(r,56),new T.MeshStandardMaterial({map,roughness:hot?.24:.32}),0,y,0,parent,false);
+  const fluid=h.mesh(new T.CircleGeometry(r,56),new T.MeshStandardMaterial({map,roughness:hot?.38:.46}),0,y,0,parent,false);
   fluid.rotation.x=-Math.PI/2;fluid.castShadow=false;return fluid;
 }
 
@@ -100,7 +100,7 @@ function mince(h,parent,base,onTop){
     rgb.setXYZ(i,v,v*.96,v*.87);
   }
   geometry.setAttribute('color',rgb);
-  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.376});
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.55});
   const cooked=h.instances(geometry,material,126,parent);cooked.castShadow=false;
   const colors=['#46210e','#672809','#8c4116','#632108','#ae5c23','#5b3011','#df9144'].map(c=>new T.Color(c));
   const tmp=new T.Object3D(),clumps=[];
@@ -183,7 +183,7 @@ export function buildChengdu(city,h){
   const contents=new T.Group();bowl.add(contents);
   liquid(h,contents,false,.956,.483);
   const noodles=h.makeNoodles(contents,0,.551,0,.973,28,false);
-  noodles.material.color.set('#ffd889');noodles.material.roughness=.292;
+  noodles.material.color.set('#f2cf8b');noodles.material.roughness=.5;
   const {position:pos,color}=noodles.geometry.attributes;
   const baseColors=color.array.slice();
   // Sauce clings more heavily to the low turns of each strand.

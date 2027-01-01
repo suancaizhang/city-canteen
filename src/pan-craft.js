@@ -84,14 +84,14 @@ export function paint(size, draw) {
 export function grain(crisp=false) {
   const random = seed(1147);
   return paint(256,(ctx,n) => {
-    ctx.fillStyle = crisp ? '#dedacf' : '#f9f2eb';
+    ctx.fillStyle = crisp ? '#f7e8c8' : '#f9f2eb';
     ctx.fillRect(0,0,n,n);
     for (let i=0; i<1900; i++) {
       const x=random()*n, y=random()*n, r=.7+random()**3*4.9;
       if (crisp) {
         ctx.fillStyle = 'rgba(255,255,247,.87)';
         ctx.beginPath(); ctx.arc(x,y+r*.37,r,0,TAU); ctx.fill();
-        ctx.fillStyle = i%3 ? 'rgba(44,26,15,.64)' : 'rgba(99,57,26,.37)';
+        ctx.fillStyle = i%3 ? 'rgba(110,74,38,.16)' : 'rgba(150,104,58,.10)';
         ctx.beginPath(); ctx.arc(x,y,r*.91,0,TAU); ctx.fill();
       } else {
         ctx.strokeStyle = i%3 ? 'rgba(255,255,255,.52)' : 'rgba(129,47,25,.21)';

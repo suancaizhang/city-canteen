@@ -86,14 +86,14 @@ function batterBrush(h, starch, surface) {
   const map = canvasMap(w, () => {});
   const g = map.image.getContext('2d');
   const layer = h.mesh(surface || new T.PlaneGeometry(2.24,2.24).rotateX(-Math.PI/2),
-    new T.MeshStandardMaterial({map, roughness:starch ? .45 : .53, transparent:true,
+    new T.MeshStandardMaterial({map, roughness:starch ? .55 : .63, transparent:true,
       depthWrite:false}), 0, starch ? 0 : .523, 0, h.bowl, false);
   layer.castShadow = false;
   const color = starch ? '#fff0d6' : g.createRadialGradient(96,90,9,128,128,123);
   if (!starch) {
-    color.addColorStop(0,'#f1d596');
-    color.addColorStop(.76,'#d9b46f');
-    color.addColorStop(1,'#b48b4c');
+    color.addColorStop(0,'#e6c78a');
+    color.addColorStop(.76,'#c39f5c');
+    color.addColorStop(1,'#9a743e');
   }
   layer.material.opacity = starch ? .86 : 1;
   let last, count = 0;
@@ -464,7 +464,7 @@ function jianbing(h) {
 // The fibres fan out from a narrow silver skin on the loin. A single
 // cut face is reused for the six cuts and the separated slices.
 function loinGeometry() {
-  const fat = new T.Color('#ffd5bd'), pink = new T.Color('#f68a77');
+  const fat = new T.Color('#eec9b2'), pink = new T.Color('#d97768');
   return sculpt(new T.BoxGeometry(1,1,1,14,3,20), (p, tint) => {
     const {x,y,z} = p;
     const edge = (2*Math.max(Math.abs(x),Math.abs(z)))**5;
@@ -473,8 +473,8 @@ function loinGeometry() {
     const vein = Math.min(Math.abs(grain+.23), Math.abs(grain-.04+.16*x));
     const silk = Math.max(0,1-27*vein)*(.46+.39*Math.cos(6*x-2*z));
     const fascia = T.MathUtils.smoothstep(-z+.034*Math.sin(12*x),.335,.49);
-    tint.set('#ad3132').lerp(pink,.23+.32*thread+.14*Math.sin(9*grain))
-      .lerp(fat, Math.max(silk,fascia)).multiplyScalar(.79+.39*y);
+    tint.set('#8f2a2c').lerp(pink,.2+.26*thread+.12*Math.sin(9*grain))
+      .lerp(fat, Math.max(silk*.72,fascia*.82)).multiplyScalar(.82+.3*y);
     p.set(x*(1-.74*z*z-.3*y*y+.04*Math.sin(11*z)),
       y*(1-.24*edge+.057*Math.cos(12*grain))+.045*Math.sin(7*x+2*z),
       z*(1-.46*x*x-.27*y*y)+.019*Math.sin(7*x+9*z));
@@ -807,7 +807,7 @@ function guobaorou(h) {
   const sauce = h.mesh(syrup,new T.MeshStandardMaterial({vertexColors:true,roughness:.38}),
     0,0,0,h.bowl,false);
   const layouts = [0,1,2,3].map(sliceLayout);
-  const loin = loinGeometry(), raw = batch(h,loin,7,.49);
+  const loin = loinGeometry(), raw = batch(h,loin,7,.64);
   const paint = batterBrush(h,true,paintSurface(loin,layouts[0]));
   const {meat,finish,at} = friedLoin(h);
   const garnish = julienne(h,at);

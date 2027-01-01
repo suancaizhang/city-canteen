@@ -30,7 +30,7 @@ function griddlePrint() {
       const lip=unit(1-Math.abs(r-.715)/.024);
       const folds=Math.sin(31*r-a*2+.65*Math.sin(5*a)+f*4);
       const bloom=unit((.71-r)*7)*(.36+.12*Math.cos(9*a+3*r+f)+.125*folds+.91*f);
-      const heat=unit(.085+sear*(.72+f*.5)+lip*.21+bloom+.23*f+.17*(random()-.5));
+      const heat=unit(.085+sear*(.95+f*.5)+lip*.21+bloom+.23*f+.17*(random()-.5));
       const t=heat*4.98, l=Math.floor(t);
       for(let i=0;i<3;i++) data[4*k+i]=tones[l][i]*(1-t+l)+tones[l+1][i]*(t-l);
       data[4*k+3]=255;
@@ -41,7 +41,7 @@ function griddlePrint() {
       const x=128+r*Math.cos(a),y=128+r*Math.sin(a);
       ctx.beginPath();
       ctx.ellipse(x,y,.3+random()**3*2.7,.26+random()*.62,a+1.15+random(),0,TAU);
-      ctx.fillStyle=i%4 ? 'rgba(255,247,209,.48)' : 'rgba(89,31,5,.51)';
+      ctx.fillStyle=i%4 ? 'rgba(255,247,209,.48)' : 'rgba(89,31,5,.62)';
       ctx.fill();
     }
     // Thin lamination cracks echo the spiral in the rolled dough.
@@ -87,14 +87,15 @@ function whiteMo(bowl) {
       const x=edge*Math.cos(a),z=edge*Math.sin(a);
       const crown=r*(.007*Math.cos(a*7+r*6)+.004*Math.sin(a*17)+.005*fleck);
       const height=y+(!top && j<3 ? 0 : crown);
-      const tone=1+.058*fleck+(r>.93?.09*Math.cos(7*a-j):0);
+      let tone=1+.058*fleck+(r>.93?.09*Math.cos(7*a-j):0);
+      if(top){const spot=Math.sin(a*23+j*7)*Math.sin(a*11-j*3+1.3);if(spot>.55)tone*=1-.16*(spot-.55);tone*=.97+.05*Math.sin(a*31+r*9);}
       // The freshly cut surface has crumb, never the iron print outside.
-      if(top&&j<4)return [x,height,z,color,tone,.056+.054*x,.056-.054*z];
+      if(top&&j<4)return [x,height,z,color,tone,.5+.30*x,.5-.30*z];
       return [x,height,z,color,tone,.5+.46*x,.5-.46*z];
     });
   }
-  const base=contour(lower,false).mesh(bowl,.77,flour);
-  const cap=contour(upper,true).mesh(hinge,.8,griddlePrint());
+  const base=contour(lower,false).mesh(bowl,.9,flour);
+  const cap=contour(upper,true).mesh(hinge,.88,griddlePrint());
   cap.position.z=.98;
   // Small crumbs pick up rim light along both faces of the cut.
   const random=seed(1203), crumbSkin=new Skin();
@@ -107,10 +108,10 @@ function whiteMo(bowl) {
   const raw=new T.Color('#efd7ae');
   function warm(amount){
     const t=unit(amount*1.35);
-    cap.material.color.setScalar(.12+.88*t);
-    cap.material.emissive.copy(raw).multiplyScalar((1-t)*.7);
+    cap.material.color.setScalar(.38+.62*t);
+    cap.material.emissive.copy(raw).multiplyScalar((1-t)*.32);
     base.material.color.setRGB(1,.92+.08*t,.84+.16*t);
-    base.material.emissive.copy(raw).multiplyScalar((1-t)*.33);
+    base.material.emissive.copy(raw).multiplyScalar((1-t)*.18);
   }
   return {warm,hinge,crumbs};
 }

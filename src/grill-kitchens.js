@@ -51,14 +51,14 @@ function heatColors(geometry, raw, cooked) {
 function doughBall() {
   const geometry = new T.SphereGeometry(1, 24, 12);
   const {position} = geometry.attributes;
-  const colors = [], flour = new T.Color('#f5daab'), shade = new T.Color('#b97c48');
+  const colors = [], flour = new T.Color('#efe0c2'), shade = new T.Color('#b08a5c');
   const tint = new T.Color();
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
     const ripple = Math.sin(7 * x - 2 * z) * Math.cos(5 * z + x);
     const width = 1.03 - .07 * y + .035 * ripple;
     position.setXYZ(i, x * width, y * (1 - .1 * y * y) + .05 * ripple, z * (width + .04 * x));
-    tint.copy(flour).lerp(shade, .57 * (1 - Math.max(0, y)) + .06 * ripple).toArray(colors, i * 3);
+    tint.copy(flour).lerp(shade, .34 * (1 - Math.max(0, y)) + .09 * ripple + .05 * Math.sin(11 * x + 7 * z)).toArray(colors, i * 3);
   }
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
@@ -372,7 +372,7 @@ function porkBite(cut) {
   const geometry = new T.SphereGeometry(1, 24, 16).rotateX(Math.PI / 2);
   const {position} = geometry.attributes;
   const raw = [], cooked = [], tint = new T.Color();
-  const lean = new T.Color('#891e24'), pink = new T.Color('#ec7964'), fat = new T.Color('#ffdfbe');
+  const lean = new T.Color('#762026'), pink = new T.Color('#c96655'), fat = new T.Color('#e8c39e');
   const roast = new T.Color('#70220d'), glaze = new T.Color('#e5681a');
   const caramel = new T.Color('#ffb142'), char = new T.Color('#30150e');
   const power = [.44, .57, .5][cut];
@@ -396,7 +396,7 @@ function porkBite(cut) {
       z * (.94 + .06 * grain) + (cut === 1 ? -.19 : .12) * x + .095 * y * Math.sin(4 * x + phase));
 
     const light = .53 + .25*grain + .13*Math.sin(9*z + phase)+.13*crisp;
-    tint.copy(lean).lerp(pink, light).lerp(fat, marble).toArray(raw, i * 3);
+    tint.copy(lean).lerp(pink, light * .72).lerp(fat, marble * .62).toArray(raw, i * 3);
     // The side touching the grate is the one exposed by the flip gesture.
     const stripe = Math.abs(Math.abs(z + .14 * x + .085 * grain - .1 * (cut - 1)) - .47);
     const contact = T.MathUtils.smoothstep(-y, .28, .88) * (1 - T.MathUtils.smoothstep(stripe, .04, .23));

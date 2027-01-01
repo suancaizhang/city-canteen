@@ -14,27 +14,27 @@ export const specialtyKitchens = {
 // Small cuts keep the same cross-section on the side plate as on the board.
 // Use a rounded cube parametrisation with a pale seam for fat and tendon.
 function butcherCuts(town,{mesh,source}){
-  const beef=town==='shantou', belly=town==='zibo';
-  const tint=new T.Color(),cream=new T.Color('#fbd3ac');
-  const red=new T.Color(beef?'#7e1924':belly?'#b23326':'#cd6052');
-  const rose=new T.Color(beef?'#c24035':'#ed8471');
-  const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.4});
-  const round=t=>Math.sign(t)*Math.abs(t)**.495;
-  const cuts=belly?10:beef?4:5;
-  for(let j=0;j<cuts;j++){
-    const g=new T.SphereGeometry(1,14,9);
-    const color=[],p=g.attributes.position;
-    for(let i=0;i<p.count;i++){
-      const x=round(p.getX(i)),y=round(p.getY(i)),z=round(p.getZ(i));
-      const grain=Math.sin(4.7*x+5*z+j)*Math.cos(6.4*z-y+j);
-      const ridge=Math.cos(z*2.6+j*1.179);
-      const stripe=belly?Math.cos(5.6*z+.84*x+.31*grain):x*.89+.29*z+.21*ridge;
-      const fat=T.MathUtils.smoothstep(stripe,belly?.02:.68,belly?.87:1.12);
-      tint.lerpColors(red,rose,.38+.291*grain+.178*ridge).lerp(cream,(beef?.66:.86)*fat)
-        .multiplyScalar(.82+.22*y).toArray(color,3*i);
-      p.setXYZ(i,x*(.94+.11*z+.061*grain)+.09*ridge,
-        y*(.96+.061*grain)+.09*ridge+.074*x*z,z+.071*grain+.136*x);
-    }
+ const beef=town==='shantou', belly=town==='zibo';
+ const tint=new T.Color(),cream=new T.Color('#fbd3ac');
+ const red=new T.Color(beef?'#6d1720':belly?'#9c2d22':'#b45a4b');
+ const rose=new T.Color(beef?'#a83a30':'#cf6f5d');
+ const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.62});
+ const round=t=>Math.sign(t)*Math.abs(t)**.495;
+ const cuts=belly?10:beef?4:5;
+ for(let j=0;j<cuts;j++){
+   const g=new T.SphereGeometry(1,14,9);
+   const color=[],p=g.attributes.position;
+   for(let i=0;i<p.count;i++){
+     const x=round(p.getX(i)),y=round(p.getY(i)),z=round(p.getZ(i));
+     const grain=Math.sin(4.7*x+5*z+j)*Math.cos(6.4*z-y+j);
+     const ridge=Math.cos(z*2.6+j*1.179);
+     const stripe=belly?Math.cos(5.6*z+.84*x+.31*grain):x*.89+.29*z+.21*ridge;
+     const fat=T.MathUtils.smoothstep(stripe,belly?.18:.78,belly?.92:1.18);
+     tint.lerpColors(red,rose,.34+.24*grain+.14*ridge).lerp(cream,(beef?.52:.68)*fat)
+       .multiplyScalar(.82+.22*y).toArray(color,3*i);
+     p.setXYZ(i,x*(.94+.11*z+.061*grain)+.09*ridge,
+       y*(.96+.061*grain)+.09*ridge+.074*x*z,z+.071*grain+.136*x);
+   }
     g.setAttribute('color',new T.Float32BufferAttribute(color,3));
     g.computeVertexNormals();
     const a=2.4*j,r=.459*Math.sqrt(j/cuts);

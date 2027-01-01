@@ -529,7 +529,7 @@ function noodleBowl(bowl,city,helpers,pale,wood){
  bowl.add(vessel);vessel.add(meal);
  helpers.dish(vessel,1.2,.8,pale,false);
  const strands=helpers.makeNoodles(meal,0,.65,0,.99,beijing?25:30,false);
- strands.material.roughness=spicy?.271:.314;
+ strands.material.roughness=spicy?.42:.48;
  const surface=foodSurface(strands);
  surface.refresh();
  const height=(x,z)=>Math.max(spicy?.688:.681+.199*(1-x*x-z*z),surface.height(x,z));
@@ -602,24 +602,35 @@ function noodleBowl(bowl,city,helpers,pale,wood){
 
 
 function boardMaterial(){
- const cv=document.createElement('canvas');cv.width=cv.height=256;
+ const cv=document.createElement('canvas');cv.width=cv.height=512;
  const ctx=cv.getContext('2d');
- ctx.fillStyle='#c58a4d';ctx.fillRect(0,0,256,256);
- for(let i=0;i<410;i++){
-  const y=noise(i)*256;
-  ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(100,y+3*Math.sin(y),148,y-5,256,y+1.4);
-  ctx.strokeStyle=i%3?'rgba(103,51,17,.076)':'rgba(254,211,152,.19)';
-  ctx.lineWidth=.2+noise(2*i)*1.29;ctx.stroke();
+ // End-grain-ish board: long streaks, knife scoring and a darker worn centre.
+ ctx.fillStyle='#b57f45';ctx.fillRect(0,0,512,512);
+ // Faint broad wear only; no centred radial spot (read as a filter blob).
+ const worn=ctx.createRadialGradient(256,256,120,256,256,300);
+ worn.addColorStop(0,'rgba(84,42,14,.10)');worn.addColorStop(1,'rgba(90,46,16,0)');
+ ctx.fillStyle=worn;ctx.fillRect(0,0,512,512);
+ for(let i=0;i<820;i++){
+  const y=noise(i*1.7)*512;
+  ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(190,y+6*Math.sin(y*.11),300,y-9,512,y+2.6);
+  ctx.strokeStyle=i%3?'rgba(96,45,13,.13)':'rgba(255,214,156,.24)';
+  ctx.lineWidth=.3+noise(2*i)*2.1;ctx.stroke();
  }
- ctx.strokeStyle='rgba(77,32,10,.28)';
- for(const r of [119,121.5]){ctx.beginPath();ctx.arc(128,128,r,0,tau);ctx.stroke();}
- for(let i=0;i<53;i++){
-  const x=noise(i*4)*101+62,y=noise(i*3)*136+60;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+14+noise(i)*36,y-38*noise(i+37));
-  ctx.strokeStyle='rgba(81,46,13,.155)';ctx.lineWidth=.62;ctx.stroke();
+ for(let i=0;i<26;i++){
+  const x=120+noise(i*4)*272,y=130+noise(i*3)*252;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+noise(i)*64,y-52*noise(i+37));
+  ctx.strokeStyle='rgba(70,28,8,.30)';ctx.lineWidth=.8;ctx.stroke();
+  ctx.strokeStyle='rgba(255,220,165,.20)';ctx.lineWidth=.5;
+  ctx.beginPath();ctx.moveTo(x,y+1.4);ctx.lineTo(x+18+noise(i)*64,y-52*noise(i+37)+1.4);ctx.stroke();
  }
- const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;
- return new T.MeshStandardMaterial({map,roughness:.73});
+ ctx.strokeStyle='rgba(64,27,7,.20)';ctx.lineWidth=2;
+ for(const r of [238,244]){ctx.beginPath();ctx.arc(256,256,r,0,tau);ctx.stroke();}
+ const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ return new T.MeshStandardMaterial({map,roughness:.82});
+}
+function cucumberMaterial(){
+ // Matte waxy skin with a slight sheen; the cut face reads wet, not plastic.
+ return new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
 }
 
 // Taper towards the blossom end. Separate bands on the cut face form a thin
@@ -631,21 +642,21 @@ function cucumberSkin(){
  const sides=48;
  const g=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),sides);
  const pos=g.attributes.position, colors=[];
- const deep=new T.Color('#163f1c'), celadon=new T.Color('#87ac36');
+ const deep=new T.Color('#1d4a22'), celadon=new T.Color('#5f8a2e');
  for(let i=0;i<pos.count;i++){
    const row=i%profile.length,k=Math.floor(i/profile.length)%sides;
    const [r,y]=profile[row],a=k*tau/sides;
-   const ridge=.5+.5*Math.cos(8*a+.52*Math.sin(y*6));
+   const ridge=.5+.5*Math.cos(8*a+.52*Math.sin(y*6)+.9*Math.sin(a*3+y*11)+.5*noise(k*31+row*3));
    const seed=noise(k*417+row*8);
    const wart=row>2&&row<25&&seed>.894;
    const curved=r*(.969+.045*ridge+.023*seed)+(wart?.011:0);
    pos.setXYZ(i,curved*Math.sin(a)+.072*(.25-y*y),y,curved*Math.cos(a));
    if(row<26){
      const factor=.066+.43*ridge**2+.16*(y+.5)+.056*seed;
-     tint.copy(deep).lerp(celadon,factor*factor).multiplyScalar(wart?1.68:.9+.2*seed);
+     tint.copy(deep).lerp(celadon,factor*factor).multiplyScalar(wart?1.35:.88+.18*seed);
    }else{
      const chamber=.5+.5*Math.cos(a*3);
-     tint.set(row===26?'#709e38':row<29?'#d8ed9a':'#c2df74');
+     tint.set(row===26?'#79a844':row<29?'#dff0ac':'#cfe59a');
      if(row===29||row===30)tint.lerp(celadon,.62*chamber);
      if(chamber>.35&&row===29&&k%4===0)tint.set('#fff9ca');
    }
@@ -664,7 +675,7 @@ function choppingBoard(parent,helpers,wood){
  cylinder(1.275,1.25,.14,wood,0,.055,0,board,false);
  cylinder(1.24,1.25,.016,boardMaterial(),0,.128,0,board,false);
  const g=cucumberSkin();
- const cucumber=mesh(g,meatMaterial(),0,.309,0,board,false);
+ const cucumber=mesh(g,cucumberMaterial(),0,.309,0,board,false);
  cucumber.rotation.order='YXZ';cucumber.rotation.set(1.571,.91,0);
  const strips=instances(julienne(true),meatMaterial(),36,board);
  for(let i=0;i<36;i++){
@@ -806,8 +817,17 @@ function utensils(city,helpers,wood,metal){
  const pin=city.art==='bao'?new T.Group():null;
  if(pin){
   tool.add(pin);
-  cylinder(.087,.087,.79,mat('#cc9153'),0,0,0,pin,false).rotation.z=Math.PI/2;
-  cylinder(.042,.042,1.21,wood,0,0,0,pin,false).rotation.z=Math.PI/2;
+  const barrel=cylinder(.087,.087,.79,mat('#cc9153'),0,0,0,pin,false);
+  barrel.rotation.z=Math.PI/2;
+  // A thin darker grain line along the barrel so its roll reads on camera;
+  // the whole pin group spins around its own long axis as it travels.
+  const grainStrip=cylinder(.089,.089,.72,mat('#a8743f'),0,0,0,pin,false);
+  grainStrip.rotation.z=Math.PI/2;
+  grainStrip.scale.set(1,1,.28);
+  grainStrip.position.set(0,.062,0);
+  const shaft=cylinder(.042,.042,1.21,wood,0,0,0,pin,false);
+  shaft.rotation.z=Math.PI/2;
+  pin.userData.barrel=barrel;
  }
  const scoop=mesh(new T.SphereGeometry(.172,12,6),blade,0,.061,0,spoon,false);
  scoop.scale.set(.94,.269,1.32);
@@ -821,7 +841,7 @@ function utensils(city,helpers,wood,metal){
   stick.rotation.z=-side*.053;
  }
  chopsticks.rotation.z=-.49;
- tool.userData={ladle,sticks};tool.visible=false;
+ tool.userData={ladle,sticks,pin};tool.visible=false;
  function select(kind){
   if(pin){pin.visible=kind==='spread';spoon.visible=!pin.visible;}
   knife.visible=kind==='chop'||kind==='roll';
@@ -829,7 +849,18 @@ function utensils(city,helpers,wood,metal){
   knife.position.y=kind==='roll'?-.67:0;
   ladle.position.y=kind==='fill'||kind==='season'?(city.art==='noodle'?0:-.361):0;
  }
- return {tool,select};
+ // Shanghai rolling: orient the pin across the stroke and spin the barrel
+ // around its long axis by travelled distance. Returns false when the
+ // stroke is too short to register, so the pin keeps its last heading.
+ function rollPin(dx,dz){
+  if(!pin||!pin.visible)return false;
+  const len=Math.hypot(dx,dz);
+  if(len<.002)return false;
+  pin.rotation.y=-Math.atan2(dz,dx)+Math.PI/2;
+  pin.rotateOnAxis(new T.Vector3(1,0,0),len/.087);
+  return true;
+ }
+ return {tool,select,rollPin,pin};
 }
 
 export function buildCityKitchen(city,helpers){
