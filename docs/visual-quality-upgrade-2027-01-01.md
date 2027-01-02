@@ -137,3 +137,21 @@
 
 - 复现：`git checkout feat/visual-quality-upgrade` 后依次运行 `npm run build`、`npm test`、上述审计与打包命令；预览服务 `CANTEEN_PORT=58353 node serve.mjs` 托管 `dist/`（改代码后须先构建再截图）。
 - 回滚：本分支全部改动基于 `main@9a6123b` 的单个提交，回滚只需 `git revert <本提交>` 或直接放弃该分支（`main` 未受影响）。
+
+## 8. 代码审查后的修复（2027-01-02）
+
+PR #1 的代码审查（报告：`code-review-pr1/CODE-REVIEW-PR1.md`）指出五处问题，本次提交逐项修复，并用运行时脚本做了修复前后对照：
+
+| 问题 | 修复 | 验证（修复前 → 修复后） |
+| --- | --- | --- |
+| 擀面杖未接线：`utensils()` 返回的 `rollPin` 被 `buildCityKitchen()` 丢弃，`main.js` 的 `if(kitchenVisual.rollPin)` 永不执行 | 解构并返回 `rollPin`/`pin` | 斜向拖动后擀面杖屏幕轴线 16.0°（未旋转 = 世界 X 轴）→ 146.9°（横置于行进方向，与理论值偏差 2.1°） |
+| 朝向与累计自转写在同一 Euler 上，斜拖/画弧会抬起或偏转 | 外层组只写朝向，内层组 `pinSpin.rotateOnAxis` 累计自转 | 同上测量；木纹条已随自转转到桶身侧面 |
+| 取消笔画破坏刷涂回滚：`saved._full={...st}` 别名活的 `brush` 数组，覆盖了此前的深拷贝，取消过的区域永久无法再刷 | `full.brush` 固定指向深拷贝，并删除嵌套的旧快照 | 取消后重画同一路径的覆盖增益 0 → 0.1017（与首次笔画一致，比率 1.0） |
+| `progress.ready` 类只加不减，泄漏到后续步骤/城市 | 对所有步骤统一 toggle，并在 `ui()` 中同步清理 | 进入下一步后类名 `progress ready \| fill` → `progress \| fill` |
+| 面粉微粒跨场景失效（精灵挂在被丢弃的旧场景上）、切步骤时可能冻结在画面 | `buildScene()` 释放并重置精灵（含贴图），`tickFlourPuff` 移出步骤分支 | 第二次进入上海（中间经其它城市重建场景）微粒绘制调用 +1 → +1；修复前为 +1 → 0 |
+
+附带清理：删除只写不读的 `rollState`；`rollPin` 轴向向量提为常量；`_full` 不再逐次嵌套。
+
+验证脚本（修复前后各跑一遍，存于 `code-review-pr1/`）：`verify-brush.mjs`（行为级覆盖度）、`verify-pin.mjs` + `analyze-fixes.py`（截图差集 PCA 测轴）、`verify-puff.mjs`（绘制调用计数）、`ready-leak.mjs`（类名）。
+
+重新构建与交付检查（本节数据）：`npm run build` 成功；`npm test` 全 PASS；`audit_artifact.mjs minitool-dist` PASS（32 文件、0 警告）；`verify-release.py --pack` PASS，产物 `artifacts/城市小食堂-十八城烟火-中英双语-小红书小工具.zip`，9.32 MiB（9,773,951 字节），SHA256 `8d1c3c905be14e0f837bb0c37b63011722940fb6d6c0ce52a8e9801bd02240a7`，CRC 通过且与审计构建一致。试玩单文件（`/home/ubuntu/城市小食堂-试玩.html`）未随本次修复重新生成，仍为旧版本。未登录、未上传、未送审小红书。

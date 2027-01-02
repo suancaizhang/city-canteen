@@ -70,7 +70,7 @@ const paintings=new Set();
 let pendingPrepPaint=false;
 // Shanghai spread feedback state: last stroke direction/strength for the
 // dough dent, a short-lived flour puff, and the ready-pulse timer.
-let rollState=null,rollRelax=0,rollPulse=0,flourPuff=null;
+let rollRelax=0,rollPulse=0,flourPuff=null;
 function flourPuffMesh(){
  if(flourPuff||!scene)return flourPuff;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
@@ -89,6 +89,14 @@ function puffFlour(x,y,z){
  puff.position.set(x,y+.06,z);
  puff.userData.age=0;
  puff.visible=true;
+}
+// The puff is a module-level sprite; a scene rebuild must drop the old one or
+// it stays parented to the discarded scene and never shows again.
+function dropFlourPuff(){
+ if(!flourPuff)return;
+ if(flourPuff.parent)flourPuff.parent.remove(flourPuff);
+ if(flourPuff.material){if(flourPuff.material.map)flourPuff.material.map.dispose();flourPuff.material.dispose();}
+ flourPuff=null;
 }
 function tickFlourPuff(dt){
  if(!flourPuff||!flourPuff.visible)return;
@@ -125,6 +133,7 @@ function pickVolume(name,x,y,z,w,h,d){const m=new T.Mesh(new T.BoxGeometry(w,h,d
 function ingredientX(slot){return (specialtyKitchens[city.id]?-1.48:-.9)+slot*1.48;}
 function buildScene(){
  simmeringNoodles=null;
+ dropFlourPuff();rollRelax=0;rollPulse=0;
  scene=new T.Scene();scene.background=new T.Color('#c6d5bf');
  dishShade=makeWorktop(scene,ingredientX,city.id);
  dish=pottery(city.id,mesh);
@@ -341,6 +350,9 @@ function ui(){
  if(st.kind==='season')city.addons.forEach(n=>{const button=control(tr(n),()=>loadIngredient(n));button.dataset.ingredient=n;button.setAttribute('aria-label',f('order.take',{ingredient:tr(n)}));});
  if(st.kind==='fill'){const b=control(tr(cityDetails[city.id].fillControl||(city.id==='xian'?'按住拖入三份腊汁肉':city.id==='chongqing'?'按住拖入三束面':city.id==='chengdu'?'按住这里，也能拖臊子入碗':'按住拖入三份肉馅')),()=>{});b.style.touchAction='none';b.addEventListener('pointerdown',e=>beginDrag(e,'meat'));}
  $('next').textContent=st.kind==='serve'?f('order.serve',{dish:tr(city.dish)}):tr('下一步 →');$('progress').parentElement.classList.toggle('heat',st.kind==='heat');$('progress').style.left='0';
+ // The "ready" tone belongs to the Shanghai spread step only; clear it on
+ // every other step instead of letting it stick to the progress bar.
+ $('progress').parentElement.classList.toggle('ready',st.kind==='spread'&&city.id==='shanghai'&&K.ready(st));
  const serving=st.kind==='serve';
  guide.scale.setScalar(serving&&!specialtyKitchens[city.id] ? .7 : 1);
  guide.position.set(serving?3.05:0,serving ? .16 : .83,serving?1.05:.65);
@@ -417,9 +429,10 @@ function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progres
     guide.position.set(missing.x,workingHeight(missing.x,missing.z)+.045,missing.z);
     message=f('progress.touchup',{value:Math.floor(p*100)});
    }
-  // Settled warm tone once the sheet is rolled out, so "ready" reads at a glance.
-  $('progress').parentElement.classList.toggle('ready',city.id==='shanghai'&&K.ready(st));
  }
+ // Settled warm tone once the sheet is rolled out, so "ready" reads at a
+ // glance; every other step (and city) clears it again.
+ $('progress').parentElement.classList.toggle('ready',st.kind==='spread'&&city.id==='shanghai'&&K.ready(st));
  if(actionTargets[st.kind]){
   const target=actionTargets[st.kind];
   message=f('progress.actions',{count:st.count,total:target});
@@ -455,9 +468,15 @@ function beginDrag(e,forced){if(paused||resultOpen||homeOpen||lost||drag||e.butt
  if(['spread','season','chop','drizzle','glaze','flatten','stir','fill','serve','heat','roll','fold','wrap','pour','corners','split','flip','toss','skewer','squeeze','pound','ice','egg'].includes(st.kind)){
   const saved={...st};
   if(st.brush)saved.brush=st.brush.map(cell=>({...cell}));
-  // Full shallow snapshot for steps whose begin() mutates stage counters
-  // (fill portions, serve delivery, heat) so a late second finger rolls back.
-  saved._full={...st};
+  // Full snapshot for steps whose begin() mutates stage counters (fill
+  // portions, serve delivery, heat) so a late second finger rolls back. Keep
+  // the deep-copied brush grid authoritative and never nest the previous
+  // snapshot: aliasing the live grid would strand every cell the cancelled
+  // stroke painted.
+  const full={...st};
+  full.brush=saved.brush;
+  delete full._full;
+  saved._full=full;
   const {drops,traces,cuts,oilTrail,actions,mixed}=s.food;
   drag.checkpoint={stage:saved,amounts:{...s.amounts},actions:{...actions},mixed,
    drops:drops.length,traces:traces.length,cuts:cuts.length,oil:oilTrail.length};
@@ -487,8 +506,7 @@ function prepMove(event,p){
   if(city.id==='shanghai'){
    const dx=p.x-prior.x,dz=p.z-prior.z,len=Math.hypot(dx,dz);
    if(len>.004){
-    rollState={x:dx/len,z:dz/len,power:Math.min(1,len/.5+.35)};
-    st.roll=rollState;
+    st.roll={x:dx/len,z:dz/len,power:Math.min(1,len/.5+.35)};
     if(kitchenVisual&&kitchenVisual.rollPin)kitchenVisual.rollPin(dx,dz);
     if(changed&&quality===1&&motionEnabled)puffFlour(p.x,p.y,p.z);
    }
@@ -936,10 +954,11 @@ function updateClock(){
 function wake(){if(!renderer||!readyAt)return;if(!raf&&!document.hidden&&!lost)raf=requestAnimationFrame(frame);}
 function frame(now){raf=0;if(document.hidden||lost)return;const dt=last?Math.min(100,now-last):0;last=now;const active=!paused&&!resultOpen&&!homeOpen;
  if(active&&pendingPrepPaint){syncFood();updateProgress();}
+ // The flour puff keeps fading even after the step advances.
+ if(active)tickFlourPuff(dt);
  // Shanghai spread: the directional dent relaxes after release, and the
  // ready threshold gets a short pulse on the guide ring.
  if(active&&city.id==='shanghai'&&st.kind==='spread'){
-  tickFlourPuff(dt);
   if(rollRelax>0&&st.roll){
    rollRelax-=dt;
    st.roll.power*=Math.pow(.35,dt/420);

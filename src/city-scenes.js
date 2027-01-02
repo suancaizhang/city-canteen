@@ -815,17 +815,19 @@ function utensils(city,helpers,wood,metal){
  const spoon=new T.Group();ladle.add(spoon);
  cylinder(.033,.047,.716,wood,0,.452,0,spoon,false);
  const pin=city.art==='bao'?new T.Group():null;
+ const pinSpin=pin?new T.Group():null;
  if(pin){
-  tool.add(pin);
-  const barrel=cylinder(.087,.087,.79,mat('#cc9153'),0,0,0,pin,false);
+  tool.add(pin);pin.add(pinSpin);
+  const barrel=cylinder(.087,.087,.79,mat('#cc9153'),0,0,0,pinSpin,false);
   barrel.rotation.z=Math.PI/2;
-  // A thin darker grain line along the barrel so its roll reads on camera;
-  // the whole pin group spins around its own long axis as it travels.
-  const grainStrip=cylinder(.089,.089,.72,mat('#a8743f'),0,0,0,pin,false);
+  // A thin darker grain line along the barrel so its roll reads on camera.
+  // The heading lives on the outer group and the spin on the inner one, so
+  // the barrel keeps lying across the stroke while it turns.
+  const grainStrip=cylinder(.089,.089,.72,mat('#a8743f'),0,0,0,pinSpin,false);
   grainStrip.rotation.z=Math.PI/2;
   grainStrip.scale.set(1,1,.28);
   grainStrip.position.set(0,.062,0);
-  const shaft=cylinder(.042,.042,1.21,wood,0,0,0,pin,false);
+  const shaft=cylinder(.042,.042,1.21,wood,0,0,0,pinSpin,false);
   shaft.rotation.z=Math.PI/2;
   pin.userData.barrel=barrel;
  }
@@ -850,14 +852,17 @@ function utensils(city,helpers,wood,metal){
   ladle.position.y=kind==='fill'||kind==='season'?(city.art==='noodle'?0:-.361):0;
  }
  // Shanghai rolling: orient the pin across the stroke and spin the barrel
- // around its long axis by travelled distance. Returns false when the
- // stroke is too short to register, so the pin keeps its last heading.
+ // around its long axis by travelled distance. The heading is written on the
+ // outer group and the accumulated spin on the inner group, so the barrel
+ // never swings away from the stroke direction. Returns false when the stroke
+ // is too short to register, so the pin keeps its last heading.
+ const pinAxis=new T.Vector3(1,0,0);
  function rollPin(dx,dz){
   if(!pin||!pin.visible)return false;
   const len=Math.hypot(dx,dz);
   if(len<.002)return false;
   pin.rotation.y=-Math.atan2(dz,dx)+Math.PI/2;
-  pin.rotateOnAxis(new T.Vector3(1,0,0),len/.087);
+  pinSpin.rotateOnAxis(pinAxis,len/.087);
   return true;
  }
  return {tool,select,rollPin,pin};
@@ -871,7 +876,7 @@ export function buildCityKitchen(city,helpers){
  const bowl=new T.Group();bowl.position.set(0,0,.65);scene.add(bowl);
  const noodle=city.art==='noodle';
  const food=noodle?noodleBowl(bowl,city,helpers,pale,wood):dimSum(bowl,city,helpers);
- const {tool,select}=utensils(city,helpers,wood,metal);
+ const {tool,select,rollPin,pin}=utensils(city,helpers,wood,metal);
  const guide=torus(1.27,.02,'#e2b566',0,.83,.65,scene,false);
  guide.castShadow=false;
  let time=0;
@@ -889,5 +894,5 @@ export function buildCityKitchen(city,helpers){
   if(source)source(s.food);
   food.update(s.food,st);
  }
- return {bowl,tool,guide,flame,atmosphere,update,warm:food.warm};
+ return {bowl,tool,guide,flame,atmosphere,update,warm:food.warm,rollPin,pin};
 }
