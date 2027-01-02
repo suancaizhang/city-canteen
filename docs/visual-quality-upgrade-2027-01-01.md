@@ -140,7 +140,7 @@
 
 ## 8. 代码审查后的修复（2027-01-02）
 
-PR #1 的代码审查（报告：`code-review-pr1/CODE-REVIEW-PR1.md`）指出五处问题，本次提交逐项修复，并用运行时脚本做了修复前后对照：
+PR #1 的代码审查（报告：`docs/review-pr1/CODE-REVIEW-PR1.md`）指出五处问题，本次提交逐项修复，并用运行时脚本做了修复前后对照：
 
 | 问题 | 修复 | 验证（修复前 → 修复后） |
 | --- | --- | --- |
@@ -152,6 +152,6 @@ PR #1 的代码审查（报告：`code-review-pr1/CODE-REVIEW-PR1.md`）指出�
 
 附带清理：删除只写不读的 `rollState`；`rollPin` 轴向向量提为常量；`_full` 不再逐次嵌套。
 
-验证脚本（修复前后各跑一遍，存于 `code-review-pr1/`）：`verify-brush.mjs`（行为级覆盖度）、`verify-pin.mjs` + `analyze-fixes.py`（截图差集 PCA 测轴）、`verify-puff.mjs`（绘制调用计数）、`ready-leak.mjs`（类名）。
+验证脚本（修复前后各跑一遍，存于 `docs/review-pr1/`）：`verify-brush.mjs`（行为级覆盖度）、`verify-pin.mjs` + `analyze-fixes.py`（截图差集 PCA 测轴）、`verify-puff.mjs`（绘制调用计数）、`ready-leak.mjs`（类名）。
 
 重新构建与交付检查（本节数据）：`npm run build` 成功；`npm test` 全 PASS；`audit_artifact.mjs minitool-dist` PASS（32 文件、0 警告）；`verify-release.py --pack` PASS，产物 `artifacts/城市小食堂-十八城烟火-中英双语-小红书小工具.zip`，9.32 MiB（9,773,951 字节），SHA256 `8d1c3c905be14e0f837bb0c37b63011722940fb6d6c0ce52a8e9801bd02240a7`，CRC 通过且与审计构建一致。试玩单文件（`/home/ubuntu/城市小食堂-试玩.html`）未随本次修复重新生成，仍为旧版本。未登录、未上传、未送审小红书。
