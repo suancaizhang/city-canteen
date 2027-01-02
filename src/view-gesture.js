@@ -19,7 +19,9 @@ export function bindViewGesture(canvas,{enabled,start,move,end,cancel,rotate}){
   if(!enabled()){reset();return;}
   event.preventDefault();finger.x=event.clientX;finger.y=event.clientY;
   if(orbit){if(fingers.size>=2){const next=center();rotate(next.x-last.x,next.y-last.y);last=next;}return;}
-  if(!started&&Math.hypot(event.clientX-finger.event.clientX,event.clientY-finger.event.clientY)>6){start(finger.event);started=true;}
+  // Defer a one-finger commit until the pointer has clearly moved; a second
+  // finger arriving first cancels the candidate instead of cooking.
+  if(!started&&Math.hypot(event.clientX-finger.event.clientX,event.clientY-finger.event.clientY)>14){start(finger.event);started=true;}
   if(started)move(event);
  },{passive:false});
  function finish(event,aborted){

@@ -635,10 +635,10 @@ function poundedBeef(board, mesh) {
   const {position} = geometry.attributes;
   const colors = new T.BufferAttribute(new Float32Array(position.count * 3), 3);
   geometry.setAttribute('color', colors);
-  const material = paintedMaterial(.56);
+  const material = paintedMaterial(.68);
   material.map = beefGrain(false);
   const beef = mesh(geometry, material, 0, .184, 0, board, false);
-  const lean = new T.Color('#962928'), fat = new T.Color('#dfaa8c');
+  const lean = new T.Color('#7e2224'), fat = new T.Color('#c99a7f');
   const paste = new T.Color('#bc5845'), tint = new T.Color();
   let lastHits = -1;
 
@@ -650,7 +650,7 @@ function poundedBeef(board, mesh) {
     if (hits === lastHits) return;
     lastHits = hits;
     const joined = T.MathUtils.smoothstep(hits, 2, 8);
-    material.roughness = .53 - .107 * joined;
+    material.roughness = .66 - .12 * joined;
     for (let i = 0; i < position.count; i++) {
       const col = i % (across + 1) - across / 2;
       const side = Math.sign(col);

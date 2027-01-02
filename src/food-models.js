@@ -105,7 +105,7 @@ function noodleBed(width,steps){
 export function noodleGeometry(city,radius,count) {
  const small=count<=12,flatNoodles=city==='beijing',danDan=city==='chengdu';
  const sides=small?5:6,steps=small?28:danDan?32:37;
- const width=({beijing:.039,wuhan:.0315,chongqing:.028,chengdu:.031}[city]||.034)*(small?1.28:1);
+ const width=({beijing:.0335,wuhan:.0275,chongqing:.0245,chengdu:.027}[city]||.0295)*(small?1.28:1);
  const geom=foodGrid(sides,steps,count);
  const {position,color}=geom.attributes;
  const normals=new T.BufferAttribute(new Float32Array(position.count*3),3);
@@ -161,12 +161,12 @@ export function noodleGeometry(city,radius,count) {
    const len=Math.sqrt(dx*dx+dy*dy+dz*dz)||1,flat=Math.sqrt(dx*dx+dz*dz)||1;
    const px=-dz/flat,pz=dx/flat,up=flat/len,lean=dy/len;
    const r=radius*width*(1+.068*Math.sin(j*.45+k)+.047*Math.sin(k*23.6));
-   const light=1.03-.108*(1+Math.sin(3.42*k))-.085*(1+Math.cos(.52*j+rot))-(coil?.15:0);
+   const light=.985-.058*(1+Math.sin(3.42*k))-.048*(1+Math.cos(.52*j+rot))-(coil?.08:0);
    for(let i=0;i<=sides;i++){
     const angle=turn*i/sides, sn=-Math.sin(angle),cs=Math.cos(angle);
     const nx=sn*px-cs*pz*lean,ny=cs*up,nz=sn*pz+cs*px*lean;
     const index=(k*(steps+1)+j)*(sides+1)+i;
-    const shade=light*(.413+.65*ny+.201*ny*ny);
+    const shade=light*(.56+.47*ny+.11*ny*ny);
     position.setXYZ(index,radius*line[j*3]+nx*r,radius*line[j*3+1]+ny*r*(city==='beijing'?.79:1),radius*line[j*3+2]+nz*r);
     normals.setXYZ(index,nx,ny,nz);
     color.setXYZ(index,shade,shade*(.91+.09*shade),shade*(.81+.19*shade));
@@ -181,7 +181,7 @@ export function marbledMeat(radius, raw = false, detail = 1) {
  const geo = new T.IcosahedronGeometry(radius, detail);
  const positions = geo.attributes.position;
  const colors = [];
- const lean = new T.Color(raw ? '#b76758' : '#844529');
+ const lean = new T.Color(raw ? '#a55a4c' : '#7c3f26');
  const fat = new T.Color(raw ? '#f6cdc0' : '#d9a476');
  const shade = new T.Color();
  for (let index = 0; index < positions.count; index++) {
@@ -189,7 +189,7 @@ export function marbledMeat(radius, raw = false, detail = 1) {
   const seam = Math.sin(6*x + 2*y + 3*z + Math.sin(4*y));
   const warp = 1 + .14 * Math.sin(3*x - 2*z) * Math.cos(4*y);
   positions.setXYZ(index, x*radius*warp, y*radius*warp, z*radius*warp);
-  shade.copy(lean).lerp(fat, clamp((seam-.30)*1.6));
+  shade.copy(lean).lerp(fat, clamp((seam-.42)*1.25));
   colors.push(shade.r,shade.g,shade.b);
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -197,7 +197,7 @@ export function marbledMeat(radius, raw = false, detail = 1) {
 }
 
 export function meatMaterial() {
- return new T.MeshStandardMaterial({vertexColors:true,roughness:.48});
+ return new T.MeshStandardMaterial({vertexColors:true,roughness:.62});
 }
 
 export function swipeFraction(stage) {
@@ -256,8 +256,8 @@ function grain(bao) {
   seed=(seed*16807)%2147483647;
   const f=seed/2147483647;
   const band=Math.sin(x*.32+Math.sin(y*.16))+.5*Math.sin(x*.81+y*.13);
-  const pore=bao&&f<.061?31:0;
-  const v=bao?232+23*f-pore:242+7*f+band*5;
+  const pore=bao&&f<.061?12:0;
+  const v=bao?244+11*f-pore:242+7*f+band*5;
   pixels.data[i]=v;pixels.data[i+1]=v;pixels.data[i+2]=v;pixels.data[i+3]=255;
  }
  ctx.putImageData(pixels,0,0);
@@ -269,6 +269,17 @@ function updateSkin(g){
  g.attributes.position.needsUpdate=true;
  g.attributes.color.needsUpdate=true;
  g.computeVertexNormals();
+ // bunDough winds its grid inside-out: computed normals point into the
+ // dough, so it only ever saw hemisphere light and read grey-green.
+ // Flip normals that face the piece centre back outward.
+ if(g.userData.flipNormals){
+  const nor=g.attributes.normal.array,pos=g.attributes.position.array;
+  for(let i=0;i<nor.length;i+=3){
+   const x=pos[i],y=pos[i+1],z=pos[i+2];
+   const cx=x*.55,cy=y+.3,cz=z*.55;
+   if(nor[i]*cx+nor[i+1]*cy+nor[i+2]*cz<0){nor[i]=-nor[i];nor[i+1]=-nor[i+1];nor[i+2]=-nor[i+2];}
+  }
+ }
  // All changes stay inside this local radius, including transfer to the pan.
  if(!g.boundingSphere)g.boundingSphere=new T.Sphere(new T.Vector3(0,.45,0),1.65);
 }
@@ -283,12 +294,19 @@ const foldAngles=[[-65,-33],[0,-51],[65,-33],[65,30],[0,49],[-65,30]].map(([x,z]
 function bunDough(parent){
  const cols=72,rows=bunRadius.length-1;
  const g=foodGrid(cols,rows,4);
- const crust=foodMesh(parent,g,.54,{map:grain(true),side:T.DoubleSide});
+ g.userData.flipNormals=true;
+ // foodGrid winds bunDough inside-out. Reversing each triangle makes the
+ // computed normals point outward; merely flipping normals fights the
+ // DoubleSide shader, which flips them again for back faces.
+ const faceIdx=g.index.array;
+ for(let i=0;i<faceIdx.length;i+=3){const t=faceIdx[i+1];faceIdx[i+1]=faceIdx[i+2];faceIdx[i+2]=t;}
+ g.index.needsUpdate=true;
+ const crust=foodMesh(parent,g,.6,{map:grain(true),side:T.DoubleSide,color:'#fff6e0'});
  const surface=foodSurface(crust);
  const {position,color,uv}=g.attributes;
  const toast=new Float32Array(color.count),dough=new Float32Array(color.count*3);
  const burnt=new T.Color('#7a2a06'),gold=new T.Color('#efa02f'),baked=new T.Color();
- const flour=new T.Color('#fff8e5'),fold=new T.Color('#8b502b'),shade=new T.Color();
+ const flour=new T.Color('#f9ead0'),fold=new T.Color('#b57a45'),shade=new T.Color();
  const last=new T.Color();
  let prev=-1,warmth=-1;
  function warm(heat){
@@ -310,55 +328,80 @@ function bunDough(parent){
   const serving=st.kind==='season'||st.kind==='serve';
   const batch=serving||st.kind==='heat';
   const spread=st.kind==='spread'?Math.sqrt(clamp(st.coverage)):1;
-  let mask=0;
-  for(let j=0;j<f.folds.length;j++)mask|=1<<f.folds[j];
-  const key=mask*1000+Math.round(200*spread)+(batch?300:0)+(serving?300:0);
-  if(key!==prev){
-   prev=key;
-   const closed=f.folds.length/6,parts=batch?4:1;
-   const scale=batch?(serving?1:.773):1.53;
-   g.setDrawRange(0,parts*cols*rows*6);
-   for(let k=0;k<parts;k++){
-    const place=bunPlaces[k],size=scale*(batch?place[2]:1);
-    // One bun leans against its neighbour to show the crisp underside.
-    const tilt=serving&&k===3?-1.40:0;
-    const cs=Math.cos(tilt),sn=Math.sin(tilt);
-    const x0=batch?place[0]*scale:0,z0=batch?place[1]*scale:0;
-    let bottom=Infinity;
-    const first=k*(rows+1)*(cols+1);
-    for(let i=0;i<=cols;i++){
-     const a=i/cols*turn,spun=a+place[3];
-     let squeeze=0;
-     for(let n=0;n<6;n++)if(mask&(1<<n))squeeze+=Math.exp(-5*(1-Math.cos(a-foldAngles[n])));
-     const pinch=closed===1?1:smooth(squeeze*.89);
-     for(let j=0;j<=rows;j++){
-      const index=first+j*(cols+1)+i;
-      const v=j/rows, neck=smooth((j-8)/8), taper=smooth((j-5)/9);
-      const wave=spun*12+neck*(4.39+.65*Math.sin(2*spun))+.78*Math.sin(3*spun+.7)+.47*Math.cos(5*spun);
-      const pleat=Math.sin(wave)+.34*Math.cos(2*wave+.91);
-      const crease=Math.pow(.5+.5*Math.cos(wave+.92),3);
-      const ridge=Math.min(1,bunRadius[j]*8)*taper*(.82+.19*Math.sin(4*spun)+.09*Math.cos(7*spun));
-      const radius=bunRadius[j]*(1+.022*Math.cos(spun*3)+.014*Math.sin(7*spun))+
-       ridge*(.028*pleat-.01*crease);
-      const lift=bunY[j]+ridge*(.023*pleat+.012*Math.sin(5*spun)-.014*crease)+taper*.012*Math.cos(3*spun);
-      const flat=(.435+.632*spread)*Math.pow(v,.78)*(1+.017*Math.cos(5*a));
-      const pull=closed===1?1:pinch*smooth(v*1.8);
-      const r=batch?radius*size:mix(flat,radius*size,pull);
-      const h=batch?lift*size:mix(.059+.012*Math.cos(v*6)+(1-spread)*.29*(1-v*v),lift*1.27,pull);
-      const dx=r*Math.cos(a)+neck*pinch*.029*Math.cos(place[3]*4);
-      const dz=r*Math.sin(a)+neck*pinch*.029*Math.sin(place[3]*4);
-      const y=h*cs-dz*sn;
-      const grainScale=batch?.91/size:.44;
-      uv.setXY(index,.5+dx*grainScale,.5+dz*grainScale);
-      bottom=Math.min(y,bottom);
-      position.setXYZ(index,x0+dx,y,z0+dz*cs+h*sn+(tilt?.28:0));
-      const toastNoise=.14*Math.cos(41*dx+26*dz)+.15*Math.sin(16*dz-32*dx)+.06*Math.sin(dx*55-dz*87);
-      toast[index]=batch?clamp(.817-5.64*bunY[j]+toastNoise+.17*Math.sin(j*.68)):0;
-      const dark=pinch*(ridge*.77*crease+.076*neck+.54*smooth((j-17)/2)+.4*clamp(1-j/10));
-      shade.copy(flour).lerp(fold,clamp(dark)).multiplyScalar(1-.11*clamp((v-.93)*14)*(1-pinch));
-      shade.toArray(dough,index*3);
+  // Rolling leaves a soft directional dent: the sheet is pressed down where
+  // the pin last travelled and relaxes back as the stroke ends. Directional
+  // input only exists for Shanghai's spread step; other cities keep the
+  // plain coverage morph.
+  const roll=st.kind==='spread'&&st.roll&&typeof st.roll.x==='number'&&typeof st.roll.z==='number'?st.roll:null;
+  const rollAngle=roll?Math.atan2(roll.z,roll.x):0;
+  const rollDepth=roll?clamp(roll.power||0):0;
+  const relaxing=roll&&roll.power>0;
+   let mask=0;
+   for(let j=0;j<f.folds.length;j++)mask|=1<<f.folds[j];
+  const key=mask*1000+Math.round(200*spread)+(batch?300:0)+(serving?300:0)+Math.round(rollDepth*24)*7+(roll?Math.round((rollAngle+Math.PI)*8):0);
+  if(key!==prev||relaxing){
+    prev=key;
+    const closed=f.folds.length/6,parts=batch?4:1;
+    const scale=batch?(serving?1:.773):1.53;
+    g.setDrawRange(0,parts*cols*rows*6);
+    for(let k=0;k<parts;k++){
+     const place=bunPlaces[k],size=scale*(batch?place[2]:1);
+     // One bun leans against its neighbour to show the crisp underside.
+     const tilt=serving&&k===3?-1.40:0;
+     const cs=Math.cos(tilt),sn=Math.sin(tilt);
+     const x0=batch?place[0]*scale:0,z0=batch?place[1]*scale:0;
+     let bottom=Infinity;
+     const first=k*(rows+1)*(cols+1);
+     for(let i=0;i<=cols;i++){
+      const a=i/cols*turn,spun=a+place[3];
+      let squeeze=0;
+      for(let n=0;n<6;n++)if(mask&(1<<n))squeeze+=Math.exp(-5*(1-Math.cos(a-foldAngles[n])));
+      const pinch=closed===1?1:smooth(squeeze*.89);
+      // Shanghai only: the rim starts lumpy and rounds out as it is rolled.
+      const rimRound=roll?1-spread*.72:0;
+      const rimWave=rimRound*(.026*Math.cos(3*a+1.3)+.015*Math.sin(7*a+.4));
+      for(let j=0;j<=rows;j++){
+       const index=first+j*(cols+1)+i;
+       const v=j/rows, neck=smooth((j-8)/8), taper=smooth((j-5)/9);
+       const wave=spun*12+neck*(4.39+.65*Math.sin(2*spun))+.78*Math.sin(3*spun+.7)+.47*Math.cos(5*spun);
+       const pleat=Math.sin(wave)+.34*Math.cos(2*wave+.91);
+       const crease=Math.pow(.5+.5*Math.cos(wave+.92),3);
+       const ridge=Math.min(1,bunRadius[j]*8)*taper*(.82+.19*Math.sin(4*spun)+.09*Math.cos(7*spun));
+       const radius=bunRadius[j]*(1+.022*Math.cos(spun*3)+.014*Math.sin(7*spun)+rimWave*Math.pow(v,2.2))+
+        ridge*(.028*pleat-.01*crease);
+       const lift=bunY[j]+ridge*(.023*pleat+.012*Math.sin(5*spun)-.014*crease)+taper*.012*Math.cos(3*spun);
+       const flat=(.435+.632*spread)*Math.pow(v,.78)*(1+.017*Math.cos(5*a)+rimWave*Math.pow(v,2.2)*.8);
+       const pull=closed===1?1:pinch*smooth(v*1.8);
+       const r=batch?radius*size:mix(flat,radius*size,pull);
+       let h=batch?lift*size:mix(.059+.012*Math.cos(v*6)+(1-spread)*.29*(1-v*v),lift*1.27,pull);
+       // Directional press: vertices under the pin's last path sit lower and
+       // the surface there reads slightly darker, like compressed dough.
+       let press=0;
+       if(roll&&!batch){
+        const along=Math.cos(a-rollAngle),across=Math.sin(a-rollAngle);
+        press=rollDepth*Math.max(0,along)*Math.pow(v,1.4)*(.55+.45*Math.max(0,across));
+        h-=press*.075;
+       }
+       const dx=r*Math.cos(a)+neck*pinch*.029*Math.cos(place[3]*4);
+       const dz=r*Math.sin(a)+neck*pinch*.029*Math.sin(place[3]*4);
+       const y=h*cs-dz*sn;
+       const grainScale=batch?.91/size:.44;
+       uv.setXY(index,.5+dx*grainScale,.5+dz*grainScale);
+       bottom=Math.min(y,bottom);
+       position.setXYZ(index,x0+dx,y,z0+dz*cs+h*sn+(tilt?.28:0));
+       const toastNoise=.14*Math.cos(41*dx+26*dz)+.15*Math.sin(16*dz-32*dx)+.06*Math.sin(dx*55-dz*87);
+       const proof=Math.sin(dx*23+1.7)*Math.cos(dz*19-1.2)*.5+Math.sin(dx*47-dz*31)*.28;
+       const poreN=Math.sin(dx*131+dz*89)*Math.sin(dz*149-dx*61);
+       toast[index]=batch?clamp(.817-5.64*bunY[j]+toastNoise+.17*Math.sin(j*.68)):0;
+       const dark=pinch*(ridge*.55*crease+.05*neck+.30*smooth((j-17)/2)+.22*clamp(1-j/10))+.16*(1-v);
+       // Fermentation bubbles are flattened away by rolling: their shading
+       // fades with spread so the sheet visibly smooths out.
+       const proofFade=roll?1-spread*.8:1;
+       shade.copy(flour).lerp(fold,clamp(dark+press*.35)*.55)
+        .multiplyScalar(1-.05*clamp((v-.93)*14)*(1-pinch)+proof*.035*proofFade+(poreN>.82?.028:0)*proofFade);
+       shade.toArray(dough,index*3);
+      }
      }
-    }
     const floor=batch&&!serving?0:.154;
     for(let i=first;i<first+(cols+1)*(rows+1);i++)position.setY(i,position.getY(i)+floor-(batch?bottom:0));
    }
@@ -379,10 +422,10 @@ function bunDough(parent){
 function riceSheets(parent) {
  const cols=44,rows=40;
  const g=foodGrid(cols,rows,3);
- const sheet=foodMesh(parent,g,.265,{map:grain(false),side:T.DoubleSide});
+ const sheet=foodMesh(parent,g,.42,{map:grain(false),side:T.DoubleSide});
  const {position,color}=g.attributes;
  const surface=foodSurface(sheet);
- const rice=new T.Color('#fffff6'),shadow=new T.Color('#875437'),pork=new T.Color('#cb6940');
+ const rice=new T.Color('#f6efe0'),shadow=new T.Color('#7d4f30'),pork=new T.Color('#b45f36');
  const soy=new T.Color('#813408'),tint=new T.Color();
  const dry=new Float32Array(color.count*3);
  let previous=-1,seasoning=-1,lastSauce=-1;
@@ -391,7 +434,7 @@ function riceSheets(parent) {
   if(level===seasoning)return;
   seasoning=level;
   sheet.material.color.setRGB(.95+.05*level/16,.886+.114*level/16,.78+.22*level/16);
-  sheet.material.roughness=.43-.20*level/16;
+  sheet.material.roughness=.52-.16*level/16;
  }
  function update(f,st){
   const spread=st.kind==='spread'?Math.sqrt(clamp(st.coverage)):1;
@@ -427,9 +470,9 @@ function riceSheets(parent) {
       const rollX=(k-1)*.612+root-.032*z-r*Math.sin(a)-.032*lip;
       const rollY=.159+h*(1-Math.cos(a))+.048*(1-lap)+ripple*ridge-.038*edge*ridge-.014*lip;
       const rollZ=.841*z+.052*Math.cos(k*3.1)+.027*Math.sin(a+angle)*edge+.014*Math.sin(3*a+k);
-      const flatX=(k-1.5+u)*.708*(.3+.70*spread)*(1-.22*(1-spread)*edge);
-      const flatY=.186+.027*(1-spread)+.004*wave+.009*Math.cos(u*8+angle+v*11);
-      const flatZ=z*(.32+.5*spread)*(1-.46*(1-spread)*Math.pow(Math.abs(k-1.5+u)/1.5,4));
+      const flatX=(k-1.5+u)*.708*(.46+.54*spread)*(1-.22*(1-spread)*edge);
+      const flatY=.182+.014*(1-spread)+.002*wave+.005*Math.cos(u*8+angle+v*11);
+      const flatZ=z*(.46+.36*spread)*(1-.46*(1-spread)*Math.pow(Math.abs(k-1.5+u)/1.5,4));
       position.setXYZ(index,mix(flatX,rollX,progress),mix(flatY,Math.max(.155,rollY),progress),
        mix(flatZ+.01*Math.cos(6*u+k),rollZ,progress));
       // Opaque colour absorption avoids transparent sorting on WebGL 1.

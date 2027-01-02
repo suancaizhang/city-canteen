@@ -9,10 +9,10 @@ function gradient(c,x1,y1,x2,y2,stops) {
 // Warm pecan, light planed maple, dark walnut, and honey bamboo. Put the
 // contrast at the edges of the frame, under the tips of the serving tray.
 const woods=[
-  ['#b37950','#bb8357','#c2895e','#ac724e','#c08a60'],
-  ['#c09165','#c89868','#c89d76','#be8f65','#c59971'],
-  ['#976448','#a86e48','#966143','#9c674f','#a47157'],
-  ['#b67b46','#b4824c','#b8864e','#bb7d48','#bc8951']
+  ['#8a5a38','#96643f','#a16d46','#835434','#9c6a44'],
+  ['#a67c52','#b08258','#b68963','#9e7750','#ac815a'],
+  ['#7d5136','#8a5a3c','#7a4e34','#84563b','#8d5f40'],
+  ['#96633a','#a26c40','#ab7445','#98653c','#a47147']
 ];
 const runners={
   beijing:    [0,'#315270','key'],
@@ -107,10 +107,10 @@ function timber(c,random,tones) {
     c.clip();
     const knot=80+830*random(),v=18+random()*52;
     const slope=random()*.012-.006;
-    for(let i=0;i<57;i++){
+    for(let i=0;i<72;i++){
       const base=random()*93-2;
-      c.strokeStyle=random()>.53?'rgba(255,216,158,.15)':'rgba(72,34,17,.11)';
-      c.lineWidth=.26+random()*1.5;
+      c.strokeStyle=random()>.72?'rgba(255,216,158,.13)':'rgba(52,24,10,.20)';
+      c.lineWidth=.3+random()*2.1;
       c.beginPath();
       for(let x=0;x<=1024;x+=12){
         const dx=(x-knot)/70,dy=(base-v)/22;
@@ -125,7 +125,7 @@ function timber(c,random,tones) {
       c.ellipse(knot,v,4+k*3.7,1.6+k*1.15,.025,0,TAU);
       c.stroke();
     }
-    c.fillStyle='rgba(255,218,168,.37)';
+    c.fillStyle='rgba(255,218,168,.20)';
     c.fillRect(0,1,1024,1.2);
     c.restore();
   }
@@ -166,7 +166,7 @@ function textile(c,indigo,pattern,random){
 function daylight(c,random) {
   const shade=gradient(c,0,0,0,600,[
     [0,'rgba(40,20,17,.66)'],[.06,'rgba(62,31,18,.28)'],[.19,'rgba(63,38,29,.10)'],
-    [.39,'rgba(255,231,164,.07)'],[.67,'rgba(82,41,23,.11)'],[1,'rgba(50,29,27,.49)']]);
+    [.39,'rgba(255,231,164,.04)'],[.67,'rgba(82,41,23,.07)'],[1,'rgba(50,29,27,.49)']]);
   c.fillStyle=shade;
   c.fillRect(0,0,1024,1024);
   // The same projected direction is used for the key light and shelf shadows.
@@ -241,7 +241,7 @@ export function makeWorktop(scene,ingredientX,cityId) {
   texture.colorSpace=T.SRGBColorSpace;
   // Keep the place setting unique. Side cupboards meet the last plank
   // before the working surface runs out, even at a grazing camera angle.
-  const surface=new T.Mesh(new T.PlaneGeometry(16,16),new T.MeshStandardMaterial({map:texture,roughness:.83}));
+  const surface=new T.Mesh(new T.PlaneGeometry(16,16),new T.MeshStandardMaterial({map:texture,roughness:.92}));
   surface.position.set(0,-.013,5);
   surface.rotation.x=-Math.PI/2;
   surface.receiveShadow=true;

@@ -34,7 +34,7 @@ function liquor(parent,r,y,kind) {
   const random=seed(6487);
   const clear=kind==='water', amber=kind==='oil', thick=kind==='soy', ladled=kind==='jus';
   const colors=clear ? ['#c49154','#f0ce8e','#deb171'] :
-    amber ? ['#603514','#b96c13','#f7ad27'] :
+    amber ? ['#4a2c12','#8f5514','#c98a2a'] :
     thick ? ['#230a04','#4e1b09','#943410'] :
     ladled ? ['#521905','#933a10','#db781d'] : ['#45170a','#762409','#c24b11'];
   const map=paint(256,(ctx,n)=>{
@@ -64,7 +64,7 @@ function liquor(parent,r,y,kind) {
     const ripple=(.003*Math.cos(a*9+j*3)+.002*Math.sin(a*19+j))*d;
     return [x*r, ladled ? (j===0?-.016:ripple*.61) : j===0?.014:ripple,z*r,0xffffff,
       [ .39,.64,1.22,1,.84,1.16,.96,.81,.75,.7 ][j],.5+x*.5,.5+z*.5];
-  }).mesh(parent,thick?.22:.27,map);
+  }).mesh(parent,thick?.3:.38,map);
   broth.position.y=y;
   broth.castShadow=false;
   return broth;
@@ -142,7 +142,7 @@ function changsha(h,bowl,source) {
   const shade=contact(serving,h,6);
   const map=grain(true);
   const supply=h.instances(beanCurd(2,true).shell.geometry(),
-    new T.MeshStandardMaterial({vertexColors:true,roughness:.78,map}),6,source);
+    new T.MeshStandardMaterial({vertexColors:true,roughness:.85,map}),6,source);
   const pieces=[], surfaces=[];
   for(let i=0;i<6;i++){
     const [x,z]=tofuPlaces[i];
@@ -174,11 +174,11 @@ function changsha(h,bowl,source) {
     for(const piece of pieces){
       piece.crust.material.color.copy(raw).lerp(fried,f);
       piece.middle.material.color.copy(piece.crust.material.color);
-      piece.crust.material.roughness=.76-.33*f;
+      piece.crust.material.roughness=.84-.28*f;
       piece.middle.material.roughness=piece.crust.material.roughness;
     }
     foam.count=Math.floor(f*76);
-    oil.material.color.setRGB(.77+.23*f,.8+.2*f,.72);
+    oil.material.color.setRGB(.68+.18*f,.66+.16*f,.58);
   }
   const soaked=new Float32Array(6);
   let prior=0;
@@ -229,21 +229,21 @@ function changsha(h,bowl,source) {
 // softened fat, amber rind and the darker crown left by the reduction.
 // The three colours are the fresh, brushed and braised states.
 const bellyBands=[
-  [0,0,0x962f22,0x54220e,0x491606],
-  [.80,0,0xa23f32,0x65200b,0x411304],
-  [.94,.04,0xad443a,0x70260e,0x551705],
-  [.982,.13,0xd67b70,0x8e3116,0x883719],
-  [1,.206,0xd26455,0x9c4622,0xa3461e],
-  [.984,.251,0xf3bdab,0xe19b62,0xd17a3b],
-  [.976,.27,0xffead6,0xeab581,0xecaa62],
-  [.996,.34,0xf2cbb9,0xd18a54,0xd67d35],
+  [0,0,0x7e2a20,0x4a1e0c,0x3f1305],
+  [.80,0,0x8a352b,0x5a1c09,0x380f03],
+  [.94,.04,0x93403a,0x65200e,0x4a1405],
+  [.982,.13,0xb4655c,0x7f2c14,0x783019],
+  [1,.206,0xb2544a,0x8c3e1e,0x933d1a],
+  [.984,.251,0xd8a08e,0xc48354,0xba6a32],
+  [.976,.27,0xe3c8b0,0xd09a6d,0xd19454],
+  [.996,.34,0xd8ad9c,0xb87448,0xbe6b2e],
   [.974,.373,0xca6b59,0x9f3a1b,0x893114],
   [.989,.437,0xb24739,0x85300f,0x68200d],
   [1.002,.495,0xd26a56,0xb84f1e,0x943515],
   [.984,.551,0xe38b75,0xc57541,0xc66024],
-  [.991,.592,0xffdbbe,0xe39550,0xe8954c],
-  [1.017,.66,0xffeee0,0xf3bc73,0xffc574],
-  [1.012,.72,0xffead3,0xe5ae68,0xef9944],
+  [.991,.592,0xe0bda0,0xc98547,0xcf8443],
+  [1.017,.66,0xe6d0b8,0xd9a965,0xe3ad63],
+  [1.012,.72,0xdec3aa,0xcb9a5b,0xd3893d],
   [.993,.78,0xffceae,0xe6863b,0xc45113],
   [.974,.808,0xedaa82,0xae4519,0x832307],
   [.997,.84,0xefb18a,0xb44d1f,0x8b270b],
@@ -295,7 +295,7 @@ function porkBelly(i,map,small=false) {
     geometry.setAttribute('color',new T.Float32BufferAttribute(marinade,3));
     return geometry;
   }
-  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({map,roughness:.35,vertexColors:true}));
+  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({map,roughness:.52,vertexColors:true}));
   mesh.castShadow=mesh.receiveShadow=true;
   const colors=geometry.attributes.color;
   const cooked=colors.array.slice(), local=geometry.attributes.position, heights=local.array.slice();
@@ -346,7 +346,7 @@ function porkBelly(i,map,small=false) {
     previous=progress;
     for(let k=0;k<cooked.length;k++)colors.array[k]=marinade[k]+(cooked[k]-marinade[k])*progress;
     colors.needsUpdate=true;
-    mesh.material.roughness=.335-.076*progress;
+    mesh.material.roughness=.42-.08*progress;
   }
   return {mesh,place,brushOn,caramelize};
 }
@@ -362,7 +362,7 @@ function hangzhou(h,bowl,source) {
   const bubbles=heatBubbles(h,vessel,.98,.397);
   const map=grain();
   const supply=h.instances(porkBelly(2,map,true),
-    new T.MeshStandardMaterial({map,vertexColors:true,roughness:.34}),6,source);
+    new T.MeshStandardMaterial({map,vertexColors:true,roughness:.5}),6,source);
   const chunks=[], targets=[glaze];
   for(let i=0;i<6;i++) {
     const piece=porkBelly(i,map);
@@ -432,9 +432,9 @@ function ribbon(skin,kind,i,x,y,z,angle,w,d,height,braised,small=false,floor=0) 
     [0xb45f26,0xe79542,0xc2691e,0x9e4311,0x97320d,0xb1430b,0xc77528,0xe49546],
     [0x852607,0x762206,0x531806,0xb64913,0x80230c,0x4b1708,0x7d2607,0x92310a]
   ] : [
-    [0xba7151,0x91422a,0xeeae80,0xffe1ab,0xc68259,0x944627,0xb46949,0xf6c395],
-    [0xe3b985,0xfce1ba,0xd5aa73,0xbd8759,0xcf9b61,0xb57f50,0xeab284,0xf6d4a6],
-    [0xa44c2c,0x904831,0x74341f,0xc07b58,0x8f452e,0x79321c,0xa55833,0xaa6245]
+    [0x9a5c44,0x7a3626,0xc9906d,0xd9bd92,0xa86a4c,0x7c3a22,0x95593e,0xcaa27e],
+    [0xc09a72,0xd8b795,0xb28a5e,0x9e7249,0xae7d52,0x96684a,0xc09a7a,0xccb08e],
+    [0x8a4026,0x783c28,0x62321e,0xa06a4e,0x773b26,0x65301a,0x8a482c,0x8f5a3d]
   ];
   skin.rings(sides,steps,(a,j,k)=>{
     const t=j/(steps-1)*2-1, end=Math.abs(t);
@@ -451,7 +451,7 @@ function ribbon(skin,kind,i,x,y,z,angle,w,d,height,braised,small=false,floor=0) 
     const light=.82+.21*Math.cos(a)+.12*Math.sin(4*a+1.5*t+phase)+(kind===1?.32*rib:.15*Math.cos(8*t));
     const band=Math.floor(k*16/sides);
     const fat=kind===0&&(band===14||band===2||band===1&&Math.sin(t*3+phase)>.51);
-    const color=fat ? (braised?0xf7a74f:0xffdfb2) : palette[kind][Math.floor(band/2)];
+    const color=fat ? (braised?0xd98f45:0xd9ba92) : palette[kind][Math.floor(band/2)];
     const surface=Math.max(floor,y+h);
     return [x+c*b-s*l,surface,z+s*b+c*l,color,light,.49+.46*t,.49+.32*u];
   });

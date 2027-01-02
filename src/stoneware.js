@@ -61,7 +61,7 @@ export function pottery(city,mesh) {
   // Different workshops use different pigment, with a common rice-white body.
   const ink = /dali|shanghai|beijing|hangzhou|haikou|kashgar|guangzhou|shantou/.test(city)
     ? '#27557c' : /chengdu|liuzhou|xian|chongqing/.test(city) ? '#1c564f' : '#563c33';
-  const glazed = new T.MeshStandardMaterial({map:brushwork(ink),roughness:.335});
+  const glazed = new T.MeshStandardMaterial({map:brushwork(ink),color:'#f3eee2',roughness:.34});
   return function dish(parent,radius=1.15,height=.8,color='#efe9d3',fixed=true) {
     const iron = new T.Color(color).r < .4;
     const small = radius < .84;

@@ -68,6 +68,39 @@ let renderer,scene,camera,bowl,tool,flame,guide;
 let simmeringNoodles, dishShade, dish;
 const paintings=new Set();
 let pendingPrepPaint=false;
+// Shanghai spread feedback state: last stroke direction/strength for the
+// dough dent, a short-lived flour puff, and the ready-pulse timer.
+let rollState=null,rollRelax=0,rollPulse=0,flourPuff=null;
+function flourPuffMesh(){
+ if(flourPuff||!scene)return flourPuff;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+ const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(32,32,2,32,32,30);
+ gradient.addColorStop(0,'rgba(255,250,238,.85)');gradient.addColorStop(.45,'rgba(255,250,238,.38)');gradient.addColorStop(1,'rgba(255,250,238,0)');
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+ const material=new T.SpriteMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false,opacity:0});
+ flourPuff=new T.Sprite(material);
+ flourPuff.scale.set(.5,.34,1);flourPuff.visible=false;flourPuff.renderOrder=5;
+ flourPuff.userData.age=99;
+ scene.add(flourPuff);
+ return flourPuff;
+}
+function puffFlour(x,y,z){
+ const puff=flourPuffMesh();if(!puff)return;
+ puff.position.set(x,y+.06,z);
+ puff.userData.age=0;
+ puff.visible=true;
+}
+function tickFlourPuff(dt){
+ if(!flourPuff||!flourPuff.visible)return;
+ flourPuff.userData.age+=dt*.001;
+ const age=flourPuff.userData.age,life=.55;
+ if(age>=life){flourPuff.visible=false;flourPuff.material.opacity=0;return;}
+ const k=age/life;
+ flourPuff.material.opacity=.34*Math.sin(Math.PI*k);
+ flourPuff.scale.set(.42+.5*k,.28+.3*k,1);
+ flourPuff.position.y+=dt*.00012;
+ dirty=true;
+}
 let raf=0,last=0,dirty=true,quality=1,viewIndex=0,drag=null,shaderFailed=false,orderTimer=0;
 let frames=0,slow=0,renderTime=0,uiTime=0,readyAt=0,frameTimes=[],orderTick=performance.now();
 let atmosphere,vapour,lastPaint=0,ambientDelta=0,motionEnabled=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,7 +113,7 @@ function box(w,h,d,c,x,y,z,parent=scene,fixed=true){return mesh(new T.BoxGeometr
 function cylinder(rt,rb,h,c,x,y,z,parent=scene,fixed=true){return mesh(new T.CylinderGeometry(rt,rb,h,32),typeof c==='string'?mat(c):c,x,y,z,parent,fixed);}
 function torus(r,t,c,x,y,z,parent=scene,fixed=true){const m=mesh(new T.TorusGeometry(r,t,6,48),typeof c==='string'?mat(c):c,x,y,z,parent,fixed);m.rotation.x=Math.PI/2;return m;}
 function makeNoodles(parent,x,y,z,radius=1,count=24,fixed=false){
- const material=new T.MeshStandardMaterial({color:'#e5bf7d',roughness:.39,vertexColors:true});
+ const material=new T.MeshStandardMaterial({color:'#e2bd82',roughness:.52,vertexColors:true});
  const inPot=parent===scene&&x===-3;
  const foodMesh=mesh(noodleGeometry(city.id,radius,count),material,x,y,z,parent,fixed&&!inPot);
  if(inPot) simmeringNoodles=foodMesh;
@@ -95,17 +128,21 @@ function buildScene(){
  scene=new T.Scene();scene.background=new T.Color('#c6d5bf');
  dishShade=makeWorktop(scene,ingredientX,city.id);
  dish=pottery(city.id,mesh);
- camera=new T.PerspectiveCamera(38,1,.1,80);
+ camera=new T.PerspectiveCamera(36,1,.1,80);
  const helpers={scene,mesh,box,cylinder,torus,mat,instances,setInstance,makeNoodles,dish,ingredientX};
  fitCounter(city,helpers,paintings,()=>{dirty=true;wake();});
  stockPantry(city,helpers);
- scene.add(new T.HemisphereLight('#fffaf0','#fadabc',1.34));
- const sun=new T.DirectionalLight('#fff1dd',2.07);
+ // A dimmer sky dome lets the key light model form; the old 1.34 wash
+ // flattened every surface into the same warm tone.
+ scene.add(new T.HemisphereLight('#fffaf0','#c9a582',.58));
+ const sun=new T.DirectionalLight('#ffe9c4',1.9);
  sun.position.set(-2.95,8,-1.49);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
  Object.assign(sun.shadow.camera,{left:-6.2,right:6.2,top:5,bottom:-5,near:.5,far:25});
  sun.shadow.bias=-.00035;sun.shadow.normalBias=.022;sun.shadow.radius=3.35;
  scene.add(sun);
- const fill=new T.DirectionalLight('#dceffe',.78);fill.position.set(4,4,4);scene.add(fill);
+ const fill=new T.DirectionalLight('#d9e7ee',.18);fill.position.set(4,4,4);scene.add(fill);
+ // Warm bounce from the worktop so shadowed faces stay amber, not grey.
+ const bounce=new T.DirectionalLight('#ffd9a8',.10);bounce.position.set(1.5,-2,3);scene.add(bounce);
  if(city.id==='chengdu') kitchenVisual=buildChengdu(city,helpers);
  else if (specialtyKitchens[city.id]) kitchenVisual=buildSpecialtyKitchen(city, helpers);
  else if (city.id === 'xian') kitchenVisual=buildXian(helpers);
@@ -154,10 +191,10 @@ function cameraView(){
  const focus=heating?new T.Vector3(-2.92,.65,-.51):
   filling?new T.Vector3(-1.36,.46,.89):serving?new T.Vector3(1.452,.38,.645-Math.max(0,Math.min(.65,1-aspect))*1.87):
   new T.Vector3(0,st.kind==='squeeze'?.245:prep?workingHeight(0,.65)-.08:.48,prep ? .65 : -.18);
- const span=prep?3.52:heating?4.46:serving?6.39:filling?5.95:5.32;
- const height=Math.max(prep?3.02:heating?3.15:serving?3.75:filling?3.56:4.39,span/aspect);
+ const span=prep?3.9:heating?4.46:serving?6.39:filling?5.95:5.32;
+ const height=Math.max(prep?3.35:heating?3.15:serving?3.75:filling?3.56:4.39,span/aspect);
  const distance=height/(2*Math.tan(camera.fov*Math.PI/360));
- const view=[[serving?-.365:0,prep ? .50 : serving ? .818 : .61],[.47,.93],[-.47,.93],[0,.3]][viewIndex];
+ const view=[[serving?-.365:.38,prep ? .78 : serving ? .818 : .68],[.47,.93],[-.47,.93],[0,.3]][viewIndex];
  const yaw=view[0]+orbitYaw;
  // Lift an edge-on camera during service so the bowl never hides the drop zone.
  const tilt=serving?1.12-.28*T.MathUtils.smoothstep(Math.abs(yaw),.91,1.42):1.12;
@@ -374,11 +411,14 @@ function updateProgress(){const p=K.progress(st);if(st.kind==='heat'){$('progres
  if(st.kind==='spread'){
   const missing=st.coverage>=.70&&st.coverage<1?st.brush.find(cell=>!cell.painted):null;
   guide.visible=!!missing;
-  if(missing){
-   guide.scale.setScalar(.13);
-   guide.position.set(missing.x,workingHeight(missing.x,missing.z)+.045,missing.z);
-   message=f('progress.touchup',{value:Math.floor(p*100)});
-  }
+  $('feedback').classList.toggle('touchup',!!missing);
+   if(missing){
+    guide.scale.setScalar(.13);
+    guide.position.set(missing.x,workingHeight(missing.x,missing.z)+.045,missing.z);
+    message=f('progress.touchup',{value:Math.floor(p*100)});
+   }
+  // Settled warm tone once the sheet is rolled out, so "ready" reads at a glance.
+  $('progress').parentElement.classList.toggle('ready',city.id==='shanghai'&&K.ready(st));
  }
  if(actionTargets[st.kind]){
   const target=actionTargets[st.kind];
@@ -412,9 +452,12 @@ function beginDrag(e,forced){if(paused||resultOpen||homeOpen||lost||drag||e.butt
  drag={id:e.pointerId,element:e.currentTarget};
  // A second finger can arrive after the first stroke already changed the
  // dish. Snapshot only the state that the current stroke can change.
- if(['spread','season','chop','drizzle','glaze','flatten','stir'].includes(st.kind)){
+ if(['spread','season','chop','drizzle','glaze','flatten','stir','fill','serve','heat','roll','fold','wrap','pour','corners','split','flip','toss','skewer','squeeze','pound','ice','egg'].includes(st.kind)){
   const saved={...st};
   if(st.brush)saved.brush=st.brush.map(cell=>({...cell}));
+  // Full shallow snapshot for steps whose begin() mutates stage counters
+  // (fill portions, serve delivery, heat) so a late second finger rolls back.
+  saved._full={...st};
   const {drops,traces,cuts,oilTrail,actions,mixed}=s.food;
   drag.checkpoint={stage:saved,amounts:{...s.amounts},actions:{...actions},mixed,
    drops:drops.length,traces:traces.length,cuts:cuts.length,oil:oilTrail.length};
@@ -439,6 +482,17 @@ function prepMove(event,p){
   const previous=s.food.traces.length;
   brushSegment(st,s.food,city.id,prior,p);
   changed=s.food.traces.length!==previous;
+  // Shanghai dough: feed the stroke into the directional dent and spin the
+  // rolling pin. The dent relaxes after release (see frame loop).
+  if(city.id==='shanghai'){
+   const dx=p.x-prior.x,dz=p.z-prior.z,len=Math.hypot(dx,dz);
+   if(len>.004){
+    rollState={x:dx/len,z:dz/len,power:Math.min(1,len/.5+.35)};
+    st.roll=rollState;
+    if(kitchenVisual&&kitchenVisual.rollPin)kitchenVisual.rollPin(dx,dz);
+    if(changed&&quality===1&&motionEnabled)puffFlour(p.x,p.y,p.z);
+   }
+  }
  }else if(st.cuts<6){
   const inside=Math.hypot(p.x,p.z-.65)<=1.48;
   let sample=event;
@@ -509,6 +563,7 @@ function cancelStroke(){
  const checkpoint=drag&&drag.checkpoint;
  if(checkpoint){
   st=checkpoint.stage;
+  if(st._full)Object.assign(st,st._full);
   s.amounts=checkpoint.amounts;
   s.food.mixed=checkpoint.mixed;
   s.food.actions=checkpoint.actions;
@@ -522,6 +577,8 @@ function cancelStroke(){
 function endDrag(e,cancelled=false){if(!drag||drag.id!==e.pointerId)return;releaseCue();const p=point(e);if(!cancelled&&p){if(st.kind==='chop'||st.kind==='spread'){prepMove(e,p);st.gesture=null;}else{const end=st.kind==='serve'?(overTray(p)?{x:312,y:240}:{x:180,y:145}):logical(p);K.end(s,st,end);st.retry=true;}}else cancelStroke();
  $('viewport').classList.remove('handling');
  if(drag.element.hasPointerCapture&&drag.element.hasPointerCapture(e.pointerId))drag.element.releasePointerCapture(e.pointerId);drag=null;tool.visible=false;
+ if(city.id==='shanghai'&&st.kind==='spread'&&st.roll&&st.roll.power>0)rollRelax=650;
+ if(city.id==='shanghai'&&st.kind==='spread'&&K.ready(st))rollPulse=900;
  bowl.position.copy(st.delivered?servePos:bowlPos);syncFood();updateProgress();if(st.delivered)finish(false);wake();
 }
 function next(){
@@ -879,6 +936,23 @@ function updateClock(){
 function wake(){if(!renderer||!readyAt)return;if(!raf&&!document.hidden&&!lost)raf=requestAnimationFrame(frame);}
 function frame(now){raf=0;if(document.hidden||lost)return;const dt=last?Math.min(100,now-last):0;last=now;const active=!paused&&!resultOpen&&!homeOpen;
  if(active&&pendingPrepPaint){syncFood();updateProgress();}
+ // Shanghai spread: the directional dent relaxes after release, and the
+ // ready threshold gets a short pulse on the guide ring.
+ if(active&&city.id==='shanghai'&&st.kind==='spread'){
+  tickFlourPuff(dt);
+  if(rollRelax>0&&st.roll){
+   rollRelax-=dt;
+   st.roll.power*=Math.pow(.35,dt/420);
+   if(st.roll.power<.04||rollRelax<=0){st.roll.power=0;rollRelax=0;}
+   syncFood();
+  }
+  if(rollPulse>0){
+   rollPulse-=dt;
+   const k=1-Math.max(0,rollPulse)/900;
+   if(guide&&guide.visible)guide.scale.setScalar(.13*(1+.55*Math.sin(Math.PI*k)));
+   dirty=true;
+  }
+ }
  if(active){if(st.heating){st.heatElapsed+=dt;st.heatPoint=st.heatElapsed/6000;if(st.heatPoint>=1.1){K.stopHeat(s,st);syncFood();ui();}else updateProgress();}}
  if(now-uiTime>250){updateClock();uiTime=now;}
  const boiling=active&&st.heating,ambient=active&&motionEnabled&&quality===1;flame.visible=boiling;
@@ -924,7 +998,7 @@ function bindTouchButtons(){let pending=null,recent=null;
 async function boot(){try{
  if(window.CanteenStartup)window.CanteenStartup.phase('正在检查 3D 环境…');
  const canvas=document.createElement('canvas'),options={alpha:false,antialias:true,powerPreference:'low-power'};let gl=canvas.getContext('webgl2',options);if(!gl)gl=canvas.getContext('webgl',options)||canvas.getContext('experimental-webgl',options);if(!gl){fail('当前设备无法启用三维灶台。请关闭其他占用图形的页面，再重新打开小工具。');return;}
- renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.debug.onShaderError=()=>{shaderFailed=true;fail('图形着色器未能编译，请更新浏览器后重新打开。');};
+ renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.debug.onShaderError=()=>{shaderFailed=true;fail('图形着色器未能编译，请更新浏览器后重新打开。');};
  $('viewport').appendChild(canvas);if(window.CanteenStartup)window.CanteenStartup.phase(f('load.build',{city:tr(city.name)}));await new Promise(r=>setTimeout(r,0));buildScene();resize();
  if(window.CanteenStartup)window.CanteenStartup.phase('正在准备灯光与材质…');
  if(!renderer.capabilities.isWebGL2){qualitySet(0);motionEnabled=false;}

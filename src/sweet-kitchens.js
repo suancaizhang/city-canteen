@@ -92,7 +92,7 @@ function sheetRelief(x, z) {
 // that same grain across the outside of the folded ribbon.
 function curdMap(roast) {
   return foodMap(256, 256, (ctx, rnd, dab) => {
-    ctx.fillStyle = roast ? '#ffdc91' : '#fffaed';
+    ctx.fillStyle = roast ? '#eecf92' : '#f3ead6';
     ctx.fillRect(0, 0, 256, 256);
     ctx.lineCap = 'round';
     for (let i = 0; i < 790; i++) {
@@ -318,7 +318,7 @@ function roseRoll(h, petals, roast) {
   roll.position.y = .422;
   roll.rotation.y = -.28;
   const coil = curledCurd();
-  const curd = painted(.56);
+  const curd = painted(.68);
   curd.map = roast;
   curd.color.set('#f1c983');
   curd.side = T.DoubleSide;
@@ -363,7 +363,7 @@ function rushan(h) {
     [1.105, .5, cream], [1.09, .5, '#8ea2ae'], [1.075, .5, cream], [0, .5, cream]]), glaze, 0, 0, 0, plate, false);
   torus(1.2, .012, blue, 0, .539, 0, plate, false);
   const roast = curdMap(true);
-  const skin = mesh(milkSkin(), painted(.65), 0, .542, 0, flat, false);
+  const skin = mesh(milkSkin(), painted(.74), 0, .542, 0, flat, false);
   skin.material.map = curdMap(false);
   const spare=milkSkin(true);
   for(let j=0;j<3;j++){
@@ -446,7 +446,7 @@ function coirMap() {
     const length = 7 + (i * 19.31) % 48, bend = 2.8 * Math.sin(i * 2.4);
     pen.strokeStyle = strands[i % strands.length];
     pen.lineWidth = i % 4 ? .85 : 2.3;
-    pen.globalAlpha = i % 4 ? .78 : .43;
+    pen.globalAlpha = i % 4 ? .62 : .3;
     pen.beginPath();
     pen.moveTo(x, y);
     pen.quadraticCurveTo(x + bend, y + length * .52, x + bend * .55, y + length);
@@ -460,14 +460,14 @@ function coirMap() {
 function coconutHusk() {
   const husk = new T.SphereGeometry(1, 32, 12).rotateX(Math.PI / 2);
   const {position, uv} = husk.attributes;
-  const straw = new T.Color('#d08b4b');
+  const straw = new T.Color('#a87443');
   shade(husk, (color, x, y, z, i) => {
     const angle = uv.getX(i) * Math.PI * 2;
     const ridge = Math.cos(3 * angle + .35 * z), grain = Math.sin(13 * angle + z);
     const width = 1 - .09 * z + .035 * ridge + .014 * grain;
     position.setXYZ(i, x * width, y * width, z);
     uv.setY(i, uv.getY(i) * .85);
-    color.set('#773718').lerp(straw, Math.max(0, .43 + .21 * ridge + .18 * grain - .24 * z * z));
+    color.set('#6e3418').lerp(straw, Math.max(0, .34 + .11 * ridge + .1 * grain - .24 * z * z));
   });
   husk.computeVertexNormals();
   return husk;
